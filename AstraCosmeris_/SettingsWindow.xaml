@@ -73,8 +73,9 @@
                     <TextBlock Text="Mã Model (Tự do nhập):" FontWeight="Bold" Margin="0,0,0,5"/>
                     <TextBox x:Name="TxtModel" FontSize="15" Padding="8" Margin="0,0,0,15"/>
 
-                    <TextBlock Text="API Key:" FontWeight="Bold" Margin="0,0,0,5"/>
-                    <TextBox x:Name="TxtApiKey" FontSize="15" Padding="8" Margin="0,0,0,15"/>
+                    <TextBlock Text="API Key (ẩn khi nhập):" FontWeight="Bold" Margin="0,0,0,5"/>
+                    <PasswordBox x:Name="TxtApiKey" FontSize="15" Padding="8" Margin="0,0,0,6"/>
+                    <TextBlock Text="Khóa được lưu trong hồ sơ Windows của cậu." FontSize="12" Foreground="#666" Margin="0,0,0,15"/>
                 </StackPanel>
 
                 <StackPanel x:Name="TabPersona" Visibility="Collapsed" Margin="0,40,0,0">

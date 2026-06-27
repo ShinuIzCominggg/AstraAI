@@ -126,8 +126,8 @@
                                 </Grid.ColumnDefinitions>
                                 <TextBlock Grid.Column="0" Text="{Binding Icon}" FontSize="22" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                 <StackPanel Grid.Column="1" Margin="8,0,0,0">
-                                    <TextBlock Text="{Binding Title}" FontSize="15" FontWeight="Bold" Foreground="#2F3273"/>
-                                    <TextBlock Text="{Binding Description}" FontSize="12" Foreground="#666" Margin="0,3,0,0"/>
+                                    <TextBlock Text="{Binding Title}" FontSize="15" FontWeight="Bold" Foreground="#2F3273" TextTrimming="CharacterEllipsis"/>
+                                    <TextBlock Text="{Binding Description}" FontSize="12" Foreground="#666" Margin="0,3,0,0" TextTrimming="CharacterEllipsis"/>
                                 </StackPanel>
                             </Grid>
                         </DataTemplate>

@@ -12,7 +12,6 @@ namespace AstraCosmeris_
 {
     public partial class UcTasks : System.Windows.Controls.UserControl
     {
-        private readonly string tasksFilePath = Path.Combine(AppContext.BaseDirectory, "tasks.json");
         private readonly Dictionary<DayOfWeek, string> dayColors = new() {
             { DayOfWeek.Monday, "#FF6B6B" }, { DayOfWeek.Tuesday, "#FF9F43" },
             { DayOfWeek.Wednesday, "#FECA57" }, { DayOfWeek.Thursday, "#1DD1A1" },
@@ -31,11 +30,9 @@ namespace AstraCosmeris_
             PanelUpcoming.Children.Clear();
             PanelUrgent.Children.Clear();
 
-            if (!File.Exists(tasksFilePath)) return;
-
             try
             {
-                var allTasks = JsonSerializer.Deserialize<Dictionary<string, string>>(File.ReadAllText(tasksFilePath)) ?? new();
+                var allTasks = DataManager.Data.Tasks;
                 DateTime today = DateTime.Today;
                 DateTime endOfWeek = today.AddDays(7 - (int)today.DayOfWeek);
 

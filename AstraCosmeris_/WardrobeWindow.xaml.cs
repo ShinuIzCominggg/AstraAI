@@ -25,7 +25,7 @@ namespace AstraCosmeris_
             _main = main;
 
             // Lấy bộ đồ đang mặc gốc nạp vào Preview
-            currentPreviewOutfit = DataManager.Data.CurrentOutfit;
+            currentPreviewOutfit = AssetPathHelper.NormalizeOutfit(DataManager.Data.CurrentOutfit);
             LoadPreviewImage(currentPreviewState, currentPreviewOutfit);
         }
 
@@ -46,7 +46,7 @@ namespace AstraCosmeris_
             if (sender is System.Windows.Controls.Button btn && btn.Tag is string newState)
             {
                 if (currentPreviewState == newState) return;
-                await PlayCurtainTransition(newState, currentPreviewOutfit);
+                await PlayCurtainTransition(AssetPathHelper.NormalizeSegment(newState, currentPreviewState), currentPreviewOutfit);
             }
         }
 
@@ -57,7 +57,7 @@ namespace AstraCosmeris_
             if (sender is Border card && card.Tag is string newOutfit)
             {
                 if (currentPreviewOutfit == newOutfit) return;
-                await PlayCurtainTransition(currentPreviewState, newOutfit);
+                await PlayCurtainTransition(currentPreviewState, AssetPathHelper.NormalizeOutfit(newOutfit));
             }
         }
 
@@ -108,22 +108,23 @@ namespace AstraCosmeris_
         // =======================================================
         private void LoadPreviewImage(string state, string outfit)
         {
-            string basePath = AppContext.BaseDirectory;
+            state = AssetPathHelper.NormalizeSegment(state, "idle");
+            outfit = AssetPathHelper.NormalizeOutfit(outfit);
             string targetPath;
 
             // Nội suy theo cấu trúc Folder của Shinu:
             if (string.IsNullOrEmpty(outfit) || outfit == "Default")
             {
                 // VD: assets/idle/idle.png
-                targetPath = Path.Combine(basePath, "assets", state, $"{state}.png");
+                targetPath = Path.Combine(AssetPathHelper.AssetsRoot, state, $"{state}.png");
             }
             else
             {
                 // VD: assets/happy/wardrobe/school/happy_school.png
-                targetPath = Path.Combine(basePath, "assets", state, "wardrobe", outfit, $"{state}_{outfit}.png");
+                targetPath = Path.Combine(AssetPathHelper.AssetsRoot, state, "wardrobe", outfit, $"{state}_{outfit}.png");
             }
 
-            if (File.Exists(targetPath))
+            if (AssetPathHelper.IsInsideAssets(targetPath) && File.Exists(targetPath))
             {
                 var bmp = new BitmapImage();
                 bmp.BeginInit();
@@ -146,7 +147,7 @@ namespace AstraCosmeris_
         private void BtnEquip_Click(object sender, RoutedEventArgs e)
         {
             // 1. Lưu lại vào bộ nhớ Database
-            DataManager.Data.CurrentOutfit = currentPreviewOutfit;
+            DataManager.Data.CurrentOutfit = AssetPathHelper.NormalizeOutfit(currentPreviewOutfit);
             DataManager.SaveData();
 
             // 2. Ép Astra ngoài Desktop mặc đồ ngay lập tức

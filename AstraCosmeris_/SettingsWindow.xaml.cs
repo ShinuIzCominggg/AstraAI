@@ -26,7 +26,7 @@ namespace AstraCosmeris_
         private void LoadCurrentSettings()
         {
             var data = DataManager.Data;
-            TxtApiKey.Text = data.ApiKey;
+            TxtApiKey.Password = data.ApiKey;
 
             CboProvider.SelectedIndex = data.ApiProvider switch { "OpenAI" => 1, "Gemini" => 2, "Claude" => 3, "Ollama" => 4, "OpenRouter" => 5, _ => 0 };
             TxtModel.Text = data.ApiModel;
@@ -137,7 +137,7 @@ namespace AstraCosmeris_
         private void BtnSave_Click(object sender, RoutedEventArgs e)
         {
             var data = DataManager.Data;
-            data.ApiKey = TxtApiKey.Text.Trim();
+            data.ApiKey = TxtApiKey.Password.Trim();
             data.ApiModel = TxtModel.Text.Trim(); // Lưu model Custom
             data.ApiProvider = CboProvider.SelectedIndex switch { 1 => "OpenAI", 2 => "Gemini", 3 => "Claude", 4 => "Ollama", 5 => "OpenRouter", _ => "Groq" };
 

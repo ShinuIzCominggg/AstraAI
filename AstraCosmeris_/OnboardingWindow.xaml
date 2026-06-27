@@ -26,7 +26,7 @@
 
                 <TextBlock Text="Nhập API Key của cậu:" FontWeight="Bold" FontSize="14" Foreground="#2F3273" Margin="0,0,0,5"/>
                 <Border Background="White" CornerRadius="10" BorderBrush="#9FB2D4" BorderThickness="2" Margin="0,0,0,25">
-                    <TextBox x:Name="TxtApiKey" FontSize="14" Padding="8" BorderThickness="0" Background="Transparent"/>
+                    <PasswordBox x:Name="TxtApiKey" FontSize="14" Padding="8" BorderThickness="0" Background="Transparent"/>
                 </Border>
 
                 <Grid>

@@ -145,8 +145,7 @@ namespace AstraCosmeris_
         {
             UpdateFrame();
 
-            string dbPath = Path.Combine(AppContext.BaseDirectory, "astra_database.json");
-            bool isFirstRun = !File.Exists(dbPath);
+            bool isFirstRun = !DataManager.HasSavedDatabase;
 
             if (isFirstRun || string.IsNullOrEmpty(DataManager.Data.ApiKey))
             {
@@ -255,26 +254,26 @@ namespace AstraCosmeris_
             if (newState == PetState.Dragging) return;
 
             string folderName = newState.ToString().ToLower();
-            string outfit = DataManager.Data.CurrentOutfit;
+            string outfit = AssetPathHelper.NormalizeOutfit(DataManager.Data.CurrentOutfit);
             string folderPath;
 
             if (string.IsNullOrEmpty(outfit) || outfit == "Default")
             {
-                folderPath = Path.Combine(AppContext.BaseDirectory, "assets", folderName);
+                folderPath = Path.Combine(AssetPathHelper.AssetsRoot, folderName);
             }
             else
             {
-                folderPath = Path.Combine(AppContext.BaseDirectory, "assets", folderName, "wardrobe", outfit);
+                folderPath = Path.Combine(AssetPathHelper.AssetsRoot, folderName, "wardrobe", outfit);
             }
 
-            if (Directory.Exists(folderPath))
+            if (AssetPathHelper.IsInsideAssets(folderPath) && Directory.Exists(folderPath))
             {
                 currentFrames = Directory.GetFiles(folderPath, "*.*").Where(s => s.EndsWith(".png") || s.EndsWith(".jpg")).ToArray();
             }
             else
             {
-                string fallbackPath = Path.Combine(AppContext.BaseDirectory, "assets", folderName);
-                if (Directory.Exists(fallbackPath))
+                string fallbackPath = Path.Combine(AssetPathHelper.AssetsRoot, folderName);
+                if (AssetPathHelper.IsInsideAssets(fallbackPath) && Directory.Exists(fallbackPath))
                     currentFrames = Directory.GetFiles(fallbackPath, "*.*").Where(s => s.EndsWith(".png") || s.EndsWith(".jpg")).ToArray();
                 else
                     currentFrames = Array.Empty<string>();
@@ -287,6 +286,9 @@ namespace AstraCosmeris_
         {
             ChangeState(currentState);
             if (currentFrames.Length > 0) UpdateFrame();
+
+            // 👉 ÉP DASHBOARD THAY ĐỒ THEO NẾU NÓ ĐANG TỒN TẠI NGẦM
+            dashboard?.RefreshOutfit();
         }
 
         private void UpdateFrame()

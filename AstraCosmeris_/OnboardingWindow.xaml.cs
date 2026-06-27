@@ -34,7 +34,7 @@ namespace AstraCosmeris_
 
         private void BtnStart_Click(object sender, RoutedEventArgs e)
         {
-            string key = TxtApiKey.Text.Trim();
+            string key = TxtApiKey.Password.Trim();
             if (string.IsNullOrEmpty(key))
             {
                 System.Windows.MessageBox.Show("Cậu quên nhập API Key kìa!", "Lỗi", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Warning);

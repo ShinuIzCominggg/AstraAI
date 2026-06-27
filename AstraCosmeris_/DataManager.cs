@@ -1,8 +1,9 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.IO;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace AstraCosmeris_
 {
@@ -35,14 +36,17 @@ namespace AstraCosmeris_
     {
         public ObservableCollection<Dictionary<string, string>> History { get; set; } = new();
         public Dictionary<string, string> Facts { get; set; } = new();
+
+        [JsonIgnore]
         public string ApiKey { get; set; } = "";
+
+        public string ProtectedApiKey { get; set; } = "";
         public string ApiProvider { get; set; } = "Groq";
         public string ApiModel { get; set; } = "";
 
         public string SelectedPersona { get; set; } = "Dịu dàng";
         public string SystemPrompt { get; set; } = "Bạn là Astra, một trợ lý ảo mang tính cách của một cô gái nhút nhát, hướng nội nhưng vô cùng dịu dàng...";
 
-        // 👉 THÊM MỚI TẠI ĐÂY: Lưu trữ trạng thái bộ đồ đang mặc
         public string CurrentOutfit { get; set; } = "Default";
 
         public Dictionary<string, string> Tasks { get; set; } = new();
@@ -55,26 +59,91 @@ namespace AstraCosmeris_
 
     public static class DataManager
     {
-        private static readonly string DbFile = Path.Combine(AppContext.BaseDirectory, "astra_database.json");
+        private static readonly object FileLock = new();
+        private static readonly JsonSerializerOptions JsonOptions = new() { WriteIndented = true };
+
+        public static readonly string AppDataDirectory = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            "AstraCosmeris");
+
+        private static readonly string DbFile = GetDataFilePath("astra_database.json");
+
         public static AstraDatabase Data { get; set; } = new AstraDatabase();
+        public static bool HasSavedDatabase { get; private set; }
+
+        public static string GetDataFilePath(string fileName)
+        {
+            EnsureDataDirectory();
+            return Path.Combine(AppDataDirectory, Path.GetFileName(fileName));
+        }
+
+        public static string GetExistingDataFilePath(string fileName)
+        {
+            string targetPath = GetDataFilePath(fileName);
+            string legacyPath = GetLegacyDataFilePath(fileName);
+
+            if (!File.Exists(targetPath) && File.Exists(legacyPath))
+            {
+                try { File.Copy(legacyPath, targetPath, overwrite: false); }
+                catch { }
+            }
+
+            return targetPath;
+        }
 
         public static void LoadData()
         {
+            EnsureDataDirectory();
+
+            string legacyDbFile = GetLegacyDataFilePath("astra_database.json");
+            bool loadedLegacyFile = false;
+            bool needsSave = false;
+            string? json = null;
+
             if (File.Exists(DbFile))
             {
-                try { Data = JsonSerializer.Deserialize<AstraDatabase>(File.ReadAllText(DbFile)) ?? new AstraDatabase(); }
+                json = File.ReadAllText(DbFile);
+                HasSavedDatabase = true;
+            }
+            else if (File.Exists(legacyDbFile))
+            {
+                json = File.ReadAllText(legacyDbFile);
+                loadedLegacyFile = true;
+                HasSavedDatabase = true;
+            }
+
+            if (json != null)
+            {
+                try
+                {
+                    Data = JsonSerializer.Deserialize<AstraDatabase>(json) ?? new AstraDatabase();
+                    needsSave = HydrateApiKey(json) || loadedLegacyFile;
+                }
                 catch { Data = new AstraDatabase(); }
             }
+
+            if (ImportLegacyTasks()) needsSave = true;
+            if (needsSave && HasSavedDatabase) SaveData();
         }
 
         public static void SaveData()
         {
-            try
+            lock (FileLock)
             {
-                while (Data.History.Count > 10) Data.History.RemoveAt(0);
-                File.WriteAllText(DbFile, JsonSerializer.Serialize(Data, new JsonSerializerOptions { WriteIndented = true }));
+                try
+                {
+                    EnsureDataDirectory();
+                    while (Data.History.Count > 10) Data.History.RemoveAt(0);
+
+                    Data.ProtectedApiKey = SecretProtector.Protect(Data.ApiKey);
+
+                    string tempFile = DbFile + ".tmp";
+                    File.WriteAllText(tempFile, JsonSerializer.Serialize(Data, JsonOptions));
+                    File.Move(tempFile, DbFile, overwrite: true);
+                    HasSavedDatabase = true;
+                }
+                catch { }
             }
-            catch { }
         }
 
         public static void AddFact(string key, string value)
@@ -89,6 +158,67 @@ namespace AstraCosmeris_
             if (!Data.Stats.ContainsKey(today)) Data.Stats[today] = new DailyStat();
             Data.Stats[today].DashboardOpens++;
             SaveData();
+        }
+
+        private static bool HydrateApiKey(string json)
+        {
+            if (!string.IsNullOrWhiteSpace(Data.ProtectedApiKey))
+            {
+                Data.ApiKey = SecretProtector.Unprotect(Data.ProtectedApiKey);
+                return false;
+            }
+
+            try
+            {
+                using JsonDocument doc = JsonDocument.Parse(json);
+                if (doc.RootElement.TryGetProperty("ApiKey", out JsonElement legacyApiKey))
+                {
+                    Data.ApiKey = legacyApiKey.GetString() ?? "";
+                    return !string.IsNullOrEmpty(Data.ApiKey);
+                }
+            }
+            catch { }
+
+            return false;
+        }
+
+        private static bool ImportLegacyTasks()
+        {
+            if (Data.Tasks.Count > 0) return false;
+
+            string[] candidates =
+            {
+                GetDataFilePath("tasks.json"),
+                GetLegacyDataFilePath("tasks.json")
+            };
+
+            foreach (string file in candidates)
+            {
+                if (!File.Exists(file)) continue;
+
+                try
+                {
+                    var tasks = JsonSerializer.Deserialize<Dictionary<string, string>>(File.ReadAllText(file));
+                    if (tasks == null || tasks.Count == 0) continue;
+
+                    Data.Tasks = tasks;
+                    HasSavedDatabase = true;
+                    return true;
+                }
+                catch { }
+            }
+
+            return false;
+        }
+
+        private static void EnsureDataDirectory()
+        {
+            Directory.CreateDirectory(AppDataDirectory);
+        }
+
+        private static string GetLegacyDataFilePath(string fileName)
+        {
+            return Path.Combine(AppContext.BaseDirectory, Path.GetFileName(fileName));
         }
     }
 }

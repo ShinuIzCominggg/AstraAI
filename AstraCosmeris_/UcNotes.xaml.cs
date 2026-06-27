@@ -25,7 +25,7 @@ namespace AstraCosmeris_
     public static class NoteManager
     {
         public static List<AstraNote> AllNotes = new();
-        public static string FilePath = Path.Combine(AppContext.BaseDirectory, "notes_v2.json");
+        public static string FilePath = DataManager.GetExistingDataFilePath("notes_v2.json");
 
         public static void LoadNotes()
         {

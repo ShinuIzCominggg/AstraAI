@@ -19,7 +19,7 @@ namespace AstraCosmeris_
         private bool _isDragging = false;
         private System.Windows.Point _clickPosition;
 
-        public TomatoTimerWindow(int w, int b, FocusAstraWindow focusWin, MainWindow main)
+        public TomatoTimerWindow(int w, int b, FocusAstraWindow? focusWin, MainWindow main)
         {
             InitializeComponent();
             workSeconds = (w == -1) ? 1 : (w * 60);

@@ -10,7 +10,7 @@ namespace AstraCosmeris_
 {
     public static class AstraBrain
     {
-        private static readonly HttpClient _httpClient = new HttpClient();
+        private static readonly HttpClient _httpClient = new HttpClient { Timeout = TimeSpan.FromSeconds(45) };
 
         public static async Task<string> ThinkAndReply()
         {
@@ -39,16 +39,15 @@ namespace AstraCosmeris_
                         _ => ""
                     };
 
-                    _httpClient.DefaultRequestHeaders.Clear();
-                    _httpClient.DefaultRequestHeaders.Add("Authorization", $"Bearer {apiKey}");
-
                     var messagesList = new List<object> { new { role = "system", content = systemContext } };
                     foreach (var msg in data.History) messagesList.Add(new { role = msg["role"], content = msg["content"] });
 
                     var requestData = new { model = targetModel, messages = messagesList };
                     var content = new StringContent(JsonSerializer.Serialize(requestData), Encoding.UTF8, "application/json");
+                    using var request = new HttpRequestMessage(HttpMethod.Post, apiUrl) { Content = content };
+                    request.Headers.Add("Authorization", $"Bearer {apiKey}");
 
-                    HttpResponseMessage response = await _httpClient.PostAsync(apiUrl, content);
+                    HttpResponseMessage response = await _httpClient.SendAsync(request);
                     response.EnsureSuccessStatusCode();
 
                     JsonNode? jsonNode = JsonNode.Parse(await response.Content.ReadAsStringAsync());
@@ -58,7 +57,8 @@ namespace AstraCosmeris_
                 // 2. GEMINI
                 else if (provider == "Gemini")
                 {
-                    string apiUrl = $"https://generativelanguage.googleapis.com/v1beta/models/{targetModel}:generateContent?key={apiKey}";
+                    string safeModel = Uri.EscapeDataString(targetModel);
+                    string apiUrl = $"https://generativelanguage.googleapis.com/v1beta/models/{safeModel}:generateContent?key={Uri.EscapeDataString(apiKey)}";
                     var contentsList = new List<object>
                     {
                         new { role = "user", parts = new[] { new { text = $"[SYSTEM PROMPT & CONTEXT]: {systemContext}\n\n[USER]: Xin chào" } } },
@@ -85,17 +85,16 @@ namespace AstraCosmeris_
                 else if (provider == "Claude")
                 {
                     string apiUrl = "https://api.anthropic.com/v1/messages";
-                    _httpClient.DefaultRequestHeaders.Clear();
-                    _httpClient.DefaultRequestHeaders.Add("x-api-key", apiKey);
-                    _httpClient.DefaultRequestHeaders.Add("anthropic-version", "2023-06-01");
-
                     var messagesList = new List<object>();
                     foreach (var msg in data.History) messagesList.Add(new { role = msg["role"], content = msg["content"] });
 
                     var requestData = new { model = targetModel, max_tokens = 1024, system = systemContext, messages = messagesList };
                     var content = new StringContent(JsonSerializer.Serialize(requestData), Encoding.UTF8, "application/json");
+                    using var request = new HttpRequestMessage(HttpMethod.Post, apiUrl) { Content = content };
+                    request.Headers.Add("x-api-key", apiKey);
+                    request.Headers.Add("anthropic-version", "2023-06-01");
 
-                    HttpResponseMessage response = await _httpClient.PostAsync(apiUrl, content);
+                    HttpResponseMessage response = await _httpClient.SendAsync(request);
                     response.EnsureSuccessStatusCode();
 
                     JsonNode? jsonNode = JsonNode.Parse(await response.Content.ReadAsStringAsync());
@@ -121,10 +120,16 @@ namespace AstraCosmeris_
             }
             catch (Exception ex)
             {
-                return $"[Lỗi {provider} ({targetModel})] {ex.Message}";
+                return $"[Lỗi {provider} ({targetModel})] {MaskSecret(ex.Message, apiKey)}";
             }
 
             return "Provider này tớ chưa hỗ trợ!";
+        }
+
+        private static string MaskSecret(string message, string secret)
+        {
+            if (string.IsNullOrEmpty(secret)) return message;
+            return message.Replace(secret, "[hidden]", StringComparison.Ordinal);
         }
     }
 }

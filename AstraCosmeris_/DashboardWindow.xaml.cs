@@ -23,20 +23,32 @@ namespace AstraCosmeris_
         {
             InitializeComponent();
 
-            string state = "sitting";
-            string outfit = DataManager.Data.CurrentOutfit;
+            // Gọi hàm thay đồ ngay lúc khởi tạo
+            RefreshOutfit();
 
-            // 👉 SỬA BIỆN PHÁP: Fix lỗi biến mất ảnh ngồi Default ở nền Dashboard
+            clockTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
+            clockTimer.Tick += (s, e) => ClockText.Text = DateTime.Now.ToString("HH:mm");
+            clockTimer.Start();
+
+            MainContent.Content = viewCalendar;
+            viewCanvas = new UcCanvas(this);
+        }
+
+        // 👉 TÁCH RIÊNG HÀM THAY ĐỒ RA ĐỂ GỌI TỪ BÊN NGOÀI
+        public void RefreshOutfit()
+        {
+            string state = "sitting";
+            string outfit = AssetPathHelper.NormalizeOutfit(DataManager.Data.CurrentOutfit);
+
             if (string.IsNullOrEmpty(outfit) || outfit == "Default")
             {
                 AstraImage.Source = new BitmapImage(new Uri($"/assets/{state}/{state}.png", UriKind.RelativeOrAbsolute));
             }
             else
             {
-                string basePath = AppContext.BaseDirectory;
-                string imagePath = Path.Combine(basePath, "assets", state, "wardrobe", outfit, $"{state}_{outfit}.png");
+                string imagePath = Path.Combine(AssetPathHelper.AssetsRoot, state, "wardrobe", outfit, $"{state}_{outfit}.png");
 
-                if (File.Exists(imagePath))
+                if (AssetPathHelper.IsInsideAssets(imagePath) && File.Exists(imagePath))
                 {
                     AstraImage.Source = new BitmapImage(new Uri(imagePath, UriKind.Absolute));
                 }
@@ -45,13 +57,6 @@ namespace AstraCosmeris_
                     AstraImage.Source = new BitmapImage(new Uri($"/assets/{state}/{state}.png", UriKind.RelativeOrAbsolute));
                 }
             }
-
-            clockTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
-            clockTimer.Tick += (s, e) => ClockText.Text = DateTime.Now.ToString("HH:mm");
-            clockTimer.Start();
-
-            MainContent.Content = viewCalendar;
-            viewCanvas = new UcCanvas(this);
         }
 
         public void ToggleSidebar() { SidebarBorder.Visibility = SidebarBorder.Visibility == Visibility.Visible ? Visibility.Collapsed : Visibility.Visible; }

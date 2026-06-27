@@ -23,6 +23,7 @@ namespace AstraCosmeris_
         public string Description { get; set; } = "";
         public string ActionCommand { get; set; } = "";
         public string MetaData { get; set; } = ""; // Dùng để lưu đường dẫn file, URL hoặc thông số phụ
+        public bool IsDangerous { get; set; } = false;
     }
 
     public partial class ChatInputWindow : Window
@@ -62,11 +63,11 @@ namespace AstraCosmeris_
         {
             _systemCommands = new List<PaletteItem>
             {
-                new PaletteItem { Icon = "🔒", Title = "/lock", Description = "Khóa màn hình ngay lập tức", ActionCommand = "sys_lock" },
-                new PaletteItem { Icon = "🌙", Title = "/sleep", Description = "Đưa máy vào chế độ ngủ (Sleep)", ActionCommand = "sys_sleep" },
+                new PaletteItem { Icon = "🔒", Title = "/lock", Description = "Khóa màn hình ngay lập tức", ActionCommand = "sys_lock", IsDangerous = true },
+                new PaletteItem { Icon = "🌙", Title = "/sleep", Description = "Đưa máy vào chế độ ngủ (cần xác nhận)", ActionCommand = "sys_sleep", IsDangerous = true },
                 new PaletteItem { Icon = "🔇", Title = "/mute", Description = "Tắt/Bật âm thanh hệ thống", ActionCommand = "sys_mute" },
-                new PaletteItem { Icon = "🛑", Title = "/shutdown", Description = "Tắt máy tính", ActionCommand = "sys_shutdown" },
-                new PaletteItem { Icon = "🔄", Title = "/reboot", Description = "Khởi động lại máy tính", ActionCommand = "sys_reboot" },
+                new PaletteItem { Icon = "🛑", Title = "/shutdown", Description = "Tắt máy tính (cần xác nhận)", ActionCommand = "sys_shutdown", IsDangerous = true },
+                new PaletteItem { Icon = "🔄", Title = "/reboot", Description = "Khởi động lại máy tính (cần xác nhận)", ActionCommand = "sys_reboot", IsDangerous = true },
                 new PaletteItem { Icon = "⏱️", Title = "/timer", Description = "Hẹn giờ Pomodoro nhanh (VD: /timer 15)", ActionCommand = "sys_timer" },
                 new PaletteItem { Icon = "🔍", Title = "/find", Description = "Tìm kiếm file nhanh trong máy", ActionCommand = "sys_find" },
                 new PaletteItem { Icon = "🌐", Title = "/edge", Description = "Mở Microsoft Edge", ActionCommand = "edge" },
@@ -74,11 +75,11 @@ namespace AstraCosmeris_
                 new PaletteItem { Icon = "🗓️", Title = "/calendar", Description = "Mở Lịch trình", ActionCommand = "calendar" },
                 new PaletteItem { Icon = "⚙️", Title = "/settings", Description = "Mở Cài đặt", ActionCommand = "settings" },
                 new PaletteItem { Icon = "💬", Title = "/bigchat", Description = "Mở Chat Lịch sử", ActionCommand = "bigchat" },
-                new PaletteItem { Icon = "🎮", Title = "/gamemode creative", Description = "Chế độ sáng tạo", ActionCommand = "sys_creative" }, // EASTER EGG!
+                new PaletteItem { Icon = "🎮", Title = "/gamemode creative", Description = "Chế độ sáng tạo (cần xác nhận)", ActionCommand = "sys_creative", IsDangerous = true }, // EASTER EGG!
                 new PaletteItem { Icon = "👋", Title = "/exit", Description = "Đóng Astra", ActionCommand = "exit" },
                 new PaletteItem { Icon = "✂️", Title = "/snip", Description = "Mở công cụ cắt/chụp màn hình", ActionCommand = "sys_snip" },
-                new PaletteItem { Icon = "🧹", Title = "/cleartemp", Description = "Dọn rác máy tính (Temp Files)", ActionCommand = "sys_cleartemp" },
-                new PaletteItem { Icon = "💀", Title = "/kill [tên app]", Description = "Tắt ép phần mềm bị treo (VD: /kill chrome)", ActionCommand = "sys_kill" },
+                new PaletteItem { Icon = "🧹", Title = "/cleartemp", Description = "Dọn Temp an toàn (cần xác nhận)", ActionCommand = "sys_cleartemp", IsDangerous = true },
+                new PaletteItem { Icon = "💀", Title = "/kill [tên app]", Description = "Tắt ép phần mềm bị treo (cần xác nhận)", ActionCommand = "sys_kill", IsDangerous = true },
             };
         }
 
@@ -126,7 +127,7 @@ namespace AstraCosmeris_
                 if (text.StartsWith("/kill "))
                 {
                     string appName = text.Substring(6).Trim();
-                    ShowQuickList(new List<PaletteItem> { new PaletteItem { Icon = "💀", Title = $"Tiêu diệt '{appName}'", Description = "Buộc đóng ứng dụng này ngay lập tức", ActionCommand = "sys_kill", MetaData = appName } });
+                    ShowQuickList(new List<PaletteItem> { new PaletteItem { Icon = "💀", Title = $"Tắt ép '{appName}'", Description = "Buộc đóng ứng dụng này sau khi xác nhận", ActionCommand = "sys_kill", MetaData = appName, IsDangerous = true } });
                     return;
                 }
 
@@ -206,18 +207,38 @@ namespace AstraCosmeris_
             }
         }
 
+        private static string[] GetSearchRoots()
+        {
+            return new[]
+            {
+                Environment.GetFolderPath(Environment.SpecialFolder.Desktop),
+                Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),
+                Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads")
+            };
+        }
+
+        private static bool TryNormalizeSearchQuery(string query, out string normalizedQuery)
+        {
+            normalizedQuery = query.Trim();
+            if (normalizedQuery.Length < 3 || normalizedQuery.Length > 80) return false;
+            if (normalizedQuery.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0) return false;
+            if (normalizedQuery.Contains('*') || normalizedQuery.Contains('?')) return false;
+            return true;
+        }
+
         private async Task LiveSearchFilesAsync(string query)
         {
+            if (!TryNormalizeSearchQuery(query, out string safeQuery))
+            {
+                ShowQuickList(new List<PaletteItem> { new PaletteItem { Icon = "🔍", Title = "Nhập ít nhất 3 ký tự", Description = "Không dùng ký tự wildcard như * hoặc ?" } });
+                return;
+            }
+
             try
             {
                 var results = await Task.Run(() =>
                 {
                     var found = new List<PaletteItem>();
-                    string[] searchPaths = {
-                Environment.GetFolderPath(Environment.SpecialFolder.Desktop),
-                Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),
-                Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads")
-            };
 
                     var options = new EnumerationOptions
                     {
@@ -225,12 +246,15 @@ namespace AstraCosmeris_
                         RecurseSubdirectories = true
                     };
 
-                    foreach (var path in searchPaths)
+                    foreach (var path in GetSearchRoots())
                     {
                         if (!Directory.Exists(path)) continue;
                         try
                         {
-                            var files = Directory.GetFiles(path, $"*{query}*", options).Take(5);
+                            var files = Directory.EnumerateFiles(path, "*", options)
+                                .Where(f => Path.GetFileName(f).Contains(safeQuery, StringComparison.OrdinalIgnoreCase))
+                                .Take(5);
+
                             foreach (var f in files)
                             {
                                 found.Add(new PaletteItem { Icon = "📄", Title = Path.GetFileName(f), Description = f, ActionCommand = "open_file", MetaData = f });
@@ -391,21 +415,45 @@ namespace AstraCosmeris_
         {
             switch (action)
             {
-                case "sys_lock": LockWorkStation(); break;
-                case "sys_sleep": SetSuspendState(false, true, true); break;
-                case "sys_mute": keybd_event(VK_VOLUME_MUTE, 0, 0, 0); ShowActionBubble("🔇 Đã chỉnh âm thanh!"); break;
-                case "sys_shutdown": Process.Start("shutdown", "/s /t 0"); break;
-                case "sys_reboot": Process.Start("shutdown", "/r /t 0"); break;
+                case "sys_lock":
+                    if (ConfirmAction("Khóa màn hình?", "Astra sẽ khóa màn hình Windows ngay bây giờ."))
+                        LockWorkStation();
+                    break;
+
+                case "sys_sleep":
+                    if (ConfirmAction("Đưa máy vào Sleep?", "Các tác vụ đang chạy có thể bị tạm dừng."))
+                        SetSuspendState(false, true, true);
+                    break;
+
+                case "sys_mute":
+                    keybd_event(VK_VOLUME_MUTE, 0, 0, 0);
+                    ShowActionBubble("🔇 Đã chỉnh âm thanh!");
+                    break;
+
+                case "sys_shutdown":
+                    if (ConfirmAction("Tắt máy tính?", "Windows sẽ tắt ngay sau khi cậu xác nhận."))
+                        StartSystemProcess("shutdown", "/s", "/t", "0");
+                    break;
+
+                case "sys_reboot":
+                    if (ConfirmAction("Khởi động lại máy?", "Windows sẽ reboot ngay sau khi cậu xác nhận."))
+                        StartSystemProcess("shutdown", "/r", "/t", "0");
+                    break;
 
                 case "sys_creative":
-                    // 😈 Max Volume! Bấm volume up 50 phát đảm bảo banh nóc
+                    if (!ConfirmAction("Bật chế độ sáng tạo?", "Astra sẽ tăng âm lượng và phát hiệu ứng âm thanh."))
+                        break;
+
                     for (int i = 0; i < 50; i++) keybd_event(VK_VOLUME_UP, 0, 0, 0);
 
-                    // Ép vào UI Thread để MediaPlayer không bị ngỏm
                     Task.Run(() => {
                         System.Windows.Application.Current.Dispatcher.Invoke(() => {
+                            string audioPath = Path.Combine(AppContext.BaseDirectory, "assets", "creative.mp3");
+                            if (!File.Exists(audioPath)) return;
+
                             var player = new System.Windows.Media.MediaPlayer();
-                            player.Open(new Uri(System.IO.Path.Combine(AppContext.BaseDirectory, "assets", "creative.mp3"), UriKind.Absolute));
+                            player.Open(new Uri(audioPath, UriKind.Absolute));
+                            player.MediaEnded += (s, e) => player.Close();
                             player.Play();
                         });
                     });
@@ -413,21 +461,50 @@ namespace AstraCosmeris_
                     break;
 
                 case "start_timer":
-                    if (int.TryParse(metaData, out int mins)) { new TomatoTimerWindow(mins, 0, null, parentPet).Show(); ShowActionBubble($"⏱️ Đã đặt {mins} phút!"); }
+                    if (int.TryParse(metaData, out int mins) && mins >= 1 && mins <= 240)
+                    {
+                        new TomatoTimerWindow(mins, 0, null, parentPet).Show();
+                        ShowActionBubble($"⏱️ Đã đặt {mins} phút!");
+                    }
+                    else
+                    {
+                        ShowActionBubble("⏱️ Timer chỉ nhận từ 1 đến 240 phút.");
+                    }
                     break;
-                case "open_file": Process.Start(new ProcessStartInfo(metaData) { UseShellExecute = true }); break;
-                case "copy_clipboard": System.Windows.Clipboard.SetText(metaData); ShowActionBubble("📋 Đã copy kết quả!"); break;
 
-                case "web_search": Process.Start(new ProcessStartInfo($"https://www.google.com/search?q={Uri.EscapeDataString(metaData)}") { UseShellExecute = true }); break;
+                case "open_file":
+                    OpenLocalSearchResult(metaData);
+                    break;
+
+                case "copy_clipboard":
+                    System.Windows.Clipboard.SetText(metaData);
+                    ShowActionBubble("📋 Đã copy kết quả!");
+                    break;
+
+                case "web_search":
+                    TryStartShell($"https://www.google.com/search?q={Uri.EscapeDataString(metaData)}");
+                    break;
+
                 case "open_url":
-                    if (!metaData.StartsWith("http")) metaData = "https://" + metaData;
-                    Process.Start(new ProcessStartInfo(metaData) { UseShellExecute = true });
+                    OpenValidatedUrl(metaData);
                     break;
 
-                case "edge": Process.Start(new ProcessStartInfo("msedge") { UseShellExecute = true }); break;
-                case "word": Process.Start(new ProcessStartInfo("winword") { UseShellExecute = true }); break;
-                case "calendar": parentPet.OpenDashboard(); break;
-                case "settings": parentPet.OpenExclusiveWindow(new SettingsWindow()); break;
+                case "edge":
+                    TryStartShell("msedge");
+                    break;
+
+                case "word":
+                    TryStartShell("winword");
+                    break;
+
+                case "calendar":
+                    parentPet.OpenDashboard();
+                    break;
+
+                case "settings":
+                    parentPet.OpenExclusiveWindow(new SettingsWindow());
+                    break;
+
                 case "bigchat":
                     if (!parentPet.isBigChatOpen)
                     {
@@ -437,39 +514,36 @@ namespace AstraCosmeris_
                         parentPet.OpenExclusiveWindow(parentPet.bigChatWindow);
                     }
                     break;
-                case "exit": Task.Delay(500).ContinueWith(_ => System.Windows.Application.Current.Dispatcher.Invoke(() => parentPet.Close())); break;
+
+                case "exit":
+                    Task.Delay(500).ContinueWith(_ => System.Windows.Application.Current.Dispatcher.Invoke(() => parentPet.Close()));
+                    break;
+
                 case "sys_snip":
-                    Process.Start(new ProcessStartInfo("ms-screenclip:") { UseShellExecute = true });
+                    TryStartShell("ms-screenclip:");
                     ShowActionBubble("📸 Chụp ảnh nào!");
                     break;
 
                 case "sys_cleartemp":
-                    try
-                    {
-                        var process = new Process();
-                        process.StartInfo.FileName = "cmd.exe";
-                        process.StartInfo.Arguments = "cd %temp% && del *.* /s /q";
-                        process.StartInfo.CreateNoWindow = true;
-                        process.StartInfo.UseShellExecute = false;
-                        process.Start();
-                        ShowActionBubble("🧹 Đã dọn dẹp sạch sẽ rác hệ thống!");
-                    }
-                    catch { }
+                    if (!ConfirmAction("Dọn thư mục Temp?", "Astra sẽ xóa các file tạm có thể xóa được trong thư mục Temp của Windows."))
+                        break;
+
+                    int deletedCount = ClearTempFiles();
+                    ShowActionBubble($"🧹 Đã dọn {deletedCount} mục tạm.");
                     break;
 
                 case "sys_kill":
-                    try
+                    if (!TryNormalizeProcessName(metaData, out string processName))
                     {
-                        if (!metaData.ToLower().EndsWith(".exe")) metaData += ".exe";
-                        var killProcess = new Process();
-                        killProcess.StartInfo.FileName = "taskkill";
-                        killProcess.StartInfo.Arguments = $"/f /im {metaData}";
-                        killProcess.StartInfo.CreateNoWindow = true;
-                        killProcess.StartInfo.UseShellExecute = false;
-                        killProcess.Start();
-                        ShowActionBubble($"💀 Đã tiễn {metaData} về chầu trời!");
+                        ShowActionBubble("Tên ứng dụng không hợp lệ.");
+                        break;
                     }
-                    catch { }
+
+                    if (ConfirmAction("Tắt ép ứng dụng?", $"Astra sẽ chạy taskkill cho {processName}."))
+                    {
+                        StartSystemProcess("taskkill", "/f", "/im", processName);
+                        ShowActionBubble($"Đã gửi lệnh tắt {processName}.");
+                    }
                     break;
 
                 case "quick_floating_note":
@@ -487,6 +561,143 @@ namespace AstraCosmeris_
                     ShowActionBubble("📝 Đã dán bùa chú!");
                     break;
             }
+        }
+
+        private bool ConfirmAction(string title, string message)
+        {
+            return System.Windows.MessageBox.Show(this, message, title, MessageBoxButton.YesNo, MessageBoxImage.Warning) == MessageBoxResult.Yes;
+        }
+
+        private static void StartSystemProcess(string fileName, params string[] arguments)
+        {
+            var startInfo = new ProcessStartInfo(fileName)
+            {
+                UseShellExecute = false,
+                CreateNoWindow = true
+            };
+
+            foreach (string argument in arguments)
+                startInfo.ArgumentList.Add(argument);
+
+            Process.Start(startInfo);
+        }
+
+        private void TryStartShell(string target)
+        {
+            try
+            {
+                Process.Start(new ProcessStartInfo(target) { UseShellExecute = true });
+            }
+            catch
+            {
+                ShowActionBubble("Không mở được lệnh này.");
+            }
+        }
+
+        private void OpenValidatedUrl(string input)
+        {
+            string candidate = input.Trim();
+            if (!candidate.Contains("://", StringComparison.Ordinal))
+                candidate = "https://" + candidate;
+
+            if (!Uri.TryCreate(candidate, UriKind.Absolute, out Uri? uri) ||
+                (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps))
+            {
+                ShowActionBubble("Đường dẫn không hợp lệ.");
+                return;
+            }
+
+            TryStartShell(uri.AbsoluteUri);
+        }
+
+        private void OpenLocalSearchResult(string path)
+        {
+            try
+            {
+                string fullPath = Path.GetFullPath(path);
+                if (!File.Exists(fullPath) && !Directory.Exists(fullPath))
+                {
+                    ShowActionBubble("File không còn tồn tại.");
+                    return;
+                }
+
+                if (!IsInsideSearchRoot(fullPath))
+                {
+                    ShowActionBubble("Astra chỉ mở file từ Desktop, Documents hoặc Downloads.");
+                    return;
+                }
+
+                TryStartShell(fullPath);
+            }
+            catch
+            {
+                ShowActionBubble("Không mở được file này.");
+            }
+        }
+
+        private static bool IsInsideSearchRoot(string path)
+        {
+            string fullPath = Path.GetFullPath(path);
+
+            foreach (string root in GetSearchRoots().Where(Directory.Exists))
+            {
+                string fullRoot = EnsureTrailingSeparator(Path.GetFullPath(root));
+                if (fullPath.StartsWith(fullRoot, StringComparison.OrdinalIgnoreCase))
+                    return true;
+            }
+
+            return false;
+        }
+
+        private static bool TryNormalizeProcessName(string input, out string processName)
+        {
+            processName = "";
+            string trimmed = input.Trim();
+            if (string.IsNullOrWhiteSpace(trimmed)) return false;
+            if (trimmed.Contains('*') || trimmed.Contains('?')) return false;
+            if (!string.Equals(trimmed, Path.GetFileName(trimmed), StringComparison.Ordinal)) return false;
+
+            if (!trimmed.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
+                trimmed += ".exe";
+
+            if (!Regex.IsMatch(trimmed, @"^[A-Za-z0-9_. -]{1,64}\.exe$", RegexOptions.IgnoreCase))
+                return false;
+
+            processName = trimmed;
+            return true;
+        }
+
+        private static int ClearTempFiles()
+        {
+            int deleted = 0;
+            string tempRoot = EnsureTrailingSeparator(Path.GetFullPath(Path.GetTempPath()));
+
+            foreach (string entry in Directory.EnumerateFileSystemEntries(tempRoot))
+            {
+                try
+                {
+                    string fullPath = Path.GetFullPath(entry);
+                    if (!fullPath.StartsWith(tempRoot, StringComparison.OrdinalIgnoreCase)) continue;
+
+                    FileAttributes attributes = File.GetAttributes(fullPath);
+                    if ((attributes & FileAttributes.ReparsePoint) != 0) continue;
+
+                    if ((attributes & FileAttributes.Directory) != 0)
+                        Directory.Delete(fullPath, recursive: true);
+                    else
+                        File.Delete(fullPath);
+
+                    deleted++;
+                }
+                catch { }
+            }
+
+            return deleted;
+        }
+
+        private static string EnsureTrailingSeparator(string path)
+        {
+            return path.EndsWith(Path.DirectorySeparatorChar) ? path : path + Path.DirectorySeparatorChar;
         }
 
         private async void ProcessAIChat(string userText)
