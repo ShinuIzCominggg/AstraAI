@@ -66,9 +66,9 @@
             <DropShadowEffect BlurRadius="15" Opacity="0.3" ShadowDepth="5"/>
         </Border.Effect>
 
-        <Grid>
+        <Grid x:Name="DashboardGrid">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="350"/>
+                <ColumnDefinition x:Name="SidebarColumn" Width="350"/>
                 <ColumnDefinition Width="*"/>
             </Grid.ColumnDefinitions>
 

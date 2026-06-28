@@ -7,34 +7,6 @@
         KeyDown="Window_KeyDown">
 
     <Window.Resources>
-        <Style x:Key="SpotlightThumb" TargetType="Thumb">
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="Thumb">
-                        <Border Background="#9FB2D4" CornerRadius="3" Margin="1,0,1,0"/>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
-
-        <Style TargetType="ScrollBar">
-            <Setter Property="Width" Value="7"/>
-            <Setter Property="Background" Value="Transparent"/>
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="ScrollBar">
-                        <Grid Background="Transparent">
-                            <Border Background="#E2E8F0" CornerRadius="3.5" Opacity="0.3"/>
-                            <Track x:Name="PART_Track" IsDirectionReversed="true">
-                                <Track.Thumb>
-                                    <Thumb Style="{StaticResource SpotlightThumb}"/>
-                                </Track.Thumb>
-                            </Track>
-                        </Grid>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
         <Style x:Key="PaletteListBoxItem" TargetType="ListBoxItem">
             <Setter Property="Background" Value="Transparent"/>
             <Setter Property="BorderThickness" Value="0"/>
@@ -48,11 +20,10 @@
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsSelected" Value="true">
-                                <Setter TargetName="Bd" Property="Background" Value="#9FB2D4"/>
                                 <Setter Property="Foreground" Value="#2F3273"/>
                             </Trigger>
                             <Trigger Property="IsMouseOver" Value="true">
-                                <Setter TargetName="Bd" Property="Background" Value="#DFE9F5"/>
+                                <Setter Property="Foreground" Value="#2F3273"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -61,7 +32,15 @@
         </Style>
     </Window.Resources>
 
-    <Border Background="#FDF8E2" CornerRadius="18" BorderBrush="#2F3273" BorderThickness="3" Margin="15">
+    <Border x:Name="PaletteRoot"
+            Background="#FDF8E2" CornerRadius="18" BorderBrush="#2F3273" BorderThickness="3" Margin="15"
+            RenderTransformOrigin="0.5,0.5">
+        <Border.RenderTransform>
+            <TransformGroup>
+                <ScaleTransform x:Name="PaletteScale" ScaleX="1" ScaleY="1"/>
+                <TranslateTransform x:Name="PaletteSlide" X="0" Y="0"/>
+            </TransformGroup>
+        </Border.RenderTransform>
         <Border.Effect>
             <DropShadowEffect BlurRadius="25" Opacity="0.4" ShadowDepth="6" Color="#2F3273"/>
         </Border.Effect>
@@ -91,8 +70,8 @@
                      PreviewKeyDown="InputBox_PreviewKeyDown"
                      SelectionChanged="InputBox_SelectionChanged"/>
 
-                    <TextBlock x:Name="TxtPlaceholder" Text="Gõ lệnh (/), thêm nhanh (+), hoặc chat với Astra..." 
-                       FontSize="18" FontFamily="Segoe UI" Foreground="#882F3273" 
+                    <TextBlock x:Name="TxtPlaceholder" Text="Gõ / để mở lệnh, + để thêm nhanh, hoặc hỏi Astra..."
+                       FontSize="18" FontFamily="Segoe UI" Foreground="#882F3273"
                        VerticalAlignment="Center" IsHitTestVisible="False" Margin="2,0,0,0"
                        Visibility="Visible"/>
 
@@ -111,11 +90,21 @@
                     <TranslateTransform x:Name="SuggestionsTranslate" Y="-20"/>
                 </Border.RenderTransform>
 
+                <Grid x:Name="SuggestionsHost" ClipToBounds="True">
+                    <Border x:Name="SuggestionBlob" Height="52" Margin="10,0,18,0" Background="#DCE6F7" BorderBrush="#2F3273" BorderThickness="1" CornerRadius="14" Opacity="0" IsHitTestVisible="False" HorizontalAlignment="Stretch" VerticalAlignment="Top">
+                        <Border.RenderTransform>
+                            <TranslateTransform x:Name="SuggestionBlobTranslate" Y="0"/>
+                        </Border.RenderTransform>
+                    </Border>
+
                 <ListBox x:Name="LstSuggestions" 
-                 Background="White" BorderThickness="0,1,0,0" BorderBrush="#DFE9F5"
+                 Background="Transparent" BorderThickness="0,1,0,0" BorderBrush="#2F3273"
                  MaxHeight="300" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                  ItemContainerStyle="{StaticResource PaletteListBoxItem}"
                  Margin="0,0,0,10"
+                 SelectionChanged="LstSuggestions_SelectionChanged"
+                 PreviewMouseMove="LstSuggestions_PreviewMouseMove"
+                 PreviewMouseLeftButtonUp="LstSuggestions_PreviewMouseLeftButtonUp"
                  MouseDoubleClick="LstSuggestions_MouseDoubleClick">
                     <ListBox.ItemTemplate>
                         <DataTemplate>
@@ -127,12 +116,13 @@
                                 <TextBlock Grid.Column="0" Text="{Binding Icon}" FontSize="22" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                 <StackPanel Grid.Column="1" Margin="8,0,0,0">
                                     <TextBlock Text="{Binding Title}" FontSize="15" FontWeight="Bold" Foreground="#2F3273" TextTrimming="CharacterEllipsis"/>
-                                    <TextBlock Text="{Binding Description}" FontSize="12" Foreground="#666" Margin="0,3,0,0" TextTrimming="CharacterEllipsis"/>
+                                    <TextBlock Text="{Binding Description}" FontSize="12" Foreground="#566085" Margin="0,3,0,0" TextTrimming="CharacterEllipsis"/>
                                 </StackPanel>
                             </Grid>
                         </DataTemplate>
                     </ListBox.ItemTemplate>
                 </ListBox>
+                </Grid>
             </Border>
         </Grid>
     </Border>

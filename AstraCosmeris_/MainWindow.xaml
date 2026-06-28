@@ -9,18 +9,6 @@
         MouseLeftButtonUp="Window_MouseLeftButtonUp"
         MouseDoubleClick="Window_MouseDoubleClick"
         Loaded="Window_Loaded">
-    <Window.ContextMenu>
-        <ContextMenu>
-            <MenuItem Header="🤏 Smol Astra" Click="MenuSmol_Click"/>
-            <MenuItem Header="👗 Wardrobe" Click="MenuWardrobe_Click"/>
-            <MenuItem Header="💬 Big Chat" Click="MenuBigChat_Click"/>
-            <MenuItem Header="🗂️ Dashboard" Click="MenuDashboard_Click"/>
-            <MenuItem Header="🍅 Pomodoro" Click="MenuPomodoro_Click"/>
-            <MenuItem Header="⚙️ Settings" Click="MenuSettings_Click"/>
-            <MenuItem Header="❌ Exit" Click="MenuExit_Click"/>
-        </ContextMenu>
-    </Window.ContextMenu>
-
     <Grid RenderTransformOrigin="0.5,0.5">
         <Grid.RenderTransform>
             <RotateTransform x:Name="DragRotation" Angle="0"/>

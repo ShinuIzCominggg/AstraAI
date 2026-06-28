@@ -28,7 +28,7 @@ namespace AstraCosmeris_
             DataManager.Data.ApiModel = "llama-3.1-8b-instant";
 
             DataManager.SaveData();
-            System.Windows.MessageBox.Show("Đã kích hoạt chế độ Dùng thử! Hãy trải nghiệm Astra nhé!", "Thành công", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Information);
+            AstraDialogWindow.ShowMessage("Đã bật dùng thử", "Hãy trải nghiệm Astra nhé!");
             this.Close();
         }
 
@@ -37,7 +37,7 @@ namespace AstraCosmeris_
             string key = TxtApiKey.Password.Trim();
             if (string.IsNullOrEmpty(key))
             {
-                System.Windows.MessageBox.Show("Cậu quên nhập API Key kìa!", "Lỗi", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Warning);
+                AstraDialogWindow.ShowMessage("Thiếu API key", "Cậu quên nhập API Key kìa.");
                 return;
             }
 
@@ -50,7 +50,7 @@ namespace AstraCosmeris_
             };
 
             DataManager.SaveData();
-            System.Windows.MessageBox.Show("Kết nối thành công! Astra đã sẵn sàng!", "Welcome", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Information);
+            AstraDialogWindow.ShowMessage("Kết nối thành công", "Astra đã sẵn sàng.");
             this.Close();
         }
     }

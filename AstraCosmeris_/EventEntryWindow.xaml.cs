@@ -12,6 +12,7 @@ namespace AstraCosmeris_
         public EventEntryWindow(DateTime date)
         {
             InitializeComponent();
+            AstraWindowTransitions.EnableSoftClose(this);
             eventDate = date;
             TxtTitle.Text = $"🎉 Sự kiện ngày: {date:dd/MM/yyyy}";
         }
@@ -20,7 +21,7 @@ namespace AstraCosmeris_
         {
             if (string.IsNullOrWhiteSpace(TxtEventName.Text))
             {
-                System.Windows.MessageBox.Show("Cậu phải nhập tên sự kiện chứ!", "Astra nhắc nhở");
+                AstraDialogWindow.ShowMessage("Thiếu tên sự kiện", "Cậu phải nhập tên sự kiện chứ.");
                 return;
             }
 

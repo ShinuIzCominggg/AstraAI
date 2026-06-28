@@ -14,6 +14,7 @@ namespace AstraCosmeris_
         public TaskEntryWindow(DateTime selectedDate)
         {
             InitializeComponent();
+            AstraWindowTransitions.EnableSoftClose(this);
             currentDateKey = selectedDate.ToString("yyyy-MM-dd");
             TxtTitle.Text = $"Lịch trình: {selectedDate:dd/MM/yyyy}";
             LoadTasks();

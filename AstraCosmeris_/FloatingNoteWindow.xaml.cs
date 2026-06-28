@@ -22,6 +22,7 @@ namespace AstraCosmeris_
         public FloatingNoteWindow(AstraNote data)
         {
             InitializeComponent();
+            AstraWindowTransitions.EnableSoftClose(this);
             NoteData = data;
             var mainWindow = System.Windows.Application.Current.Windows.OfType<MainWindow>().FirstOrDefault();
             if (mainWindow != null)

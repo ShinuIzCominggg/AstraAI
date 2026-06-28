@@ -9,6 +9,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Media.Imaging;
+using System.Windows.Interop;
 using System.Windows.Threading;
 
 namespace AstraCosmeris_
@@ -27,13 +28,21 @@ namespace AstraCosmeris_
         private DispatcherTimer? randomThoughtTimer;
         private DispatcherTimer? taskRadarTimer;
         private DispatcherTimer? animTimer;
+        private DispatcherTimer? topmostTimer;
 
         // --- ĐỘNG CƠ VẬT LÝ CHO ASTRA SMOL & LẮC LƯ ---
         private DispatcherTimer? physicsTimer;
         private double velX = 0, velY = 0;
         private double friction = 0.94; // Ma sát trượt 
         private double bounce = -0.7;   // Độ nảy tường
+        private double smolSpeed = 1.0;
+        private double smolAcceleration = 0.0;
+        private double smolMomentumBoost = 0.0;
+        private double smolBoostDurationSeconds = 3.0;
+        private DateTime smolBoostEndsAtUtc = DateTime.MinValue;
+        private double smolSize = 120.0;
         private double originalWidth, originalHeight;
+        private bool _isSmolTransitioning = false;
 
         // Biến ngầm để tính toán gia tốc mượt mà
         private double _lastWinX = 0;
@@ -54,8 +63,10 @@ namespace AstraCosmeris_
         private DispatcherTimer? spamTimer;
 
         private string[] currentFrames = Array.Empty<string>();
+        private BitmapImage[] currentFrameImages = Array.Empty<BitmapImage>();
         private int currentFrameIndex = 0;
         private PetState currentState = PetState.Idle;
+        private AstraContextMenuWindow? astraContextMenuWindow;
 
         private readonly List<string> randomThoughts = new List<string>
         {
@@ -66,6 +77,25 @@ namespace AstraCosmeris_
         [System.Runtime.InteropServices.DllImport("user32.dll")]
         [return: System.Runtime.InteropServices.MarshalAs(System.Runtime.InteropServices.UnmanagedType.Bool)]
         internal static extern bool GetCursorPos(ref Win32Point pt);
+
+        private const int GwlExStyle = -20;
+        private const int WsExToolWindow = 0x00000080;
+        private const int WsExAppWindow = 0x00040000;
+        private const uint SwpNoSize = 0x0001;
+        private const uint SwpNoMove = 0x0002;
+        private const uint SwpNoActivate = 0x0010;
+        private const uint SwpShowWindow = 0x0040;
+        private const uint SwpNoOwnerZOrder = 0x0200;
+        private static readonly IntPtr HwndTopmost = new(-1);
+
+        [System.Runtime.InteropServices.DllImport("user32.dll")]
+        private static extern int GetWindowLong(IntPtr hWnd, int nIndex);
+
+        [System.Runtime.InteropServices.DllImport("user32.dll")]
+        private static extern int SetWindowLong(IntPtr hWnd, int nIndex, int dwNewLong);
+
+        [System.Runtime.InteropServices.DllImport("user32.dll", SetLastError = true)]
+        private static extern bool SetWindowPos(IntPtr hWnd, IntPtr hWndInsertAfter, int x, int y, int cx, int cy, uint flags);
 
         [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)]
         internal struct Win32Point { public int X; public int Y; }
@@ -98,6 +128,7 @@ namespace AstraCosmeris_
         {
             InitializeComponent();
             DataManager.LoadData();
+            RefreshSmolSettings();
 
             string today = DateTime.Now.ToString("yyyy-MM-dd");
             if (DataManager.Data.LastOpenedDate != today)
@@ -116,6 +147,17 @@ namespace AstraCosmeris_
             physicsTimer.Start();
 
             PreloadDragImage();
+        }
+
+        private void HideMainPetFromTaskView()
+        {
+            IntPtr handle = new WindowInteropHelper(this).Handle;
+            if (handle == IntPtr.Zero) return;
+
+            int exStyle = GetWindowLong(handle, GwlExStyle);
+            exStyle |= WsExToolWindow;
+            exStyle &= ~WsExAppWindow;
+            SetWindowLong(handle, GwlExStyle, exStyle);
         }
 
         private void PreloadDragImage()
@@ -160,6 +202,57 @@ namespace AstraCosmeris_
 
             var container = PetImage.Parent as FrameworkElement;
             if (container != null) container.RenderTransformOrigin = new System.Windows.Point(0.5, 0.1);
+
+            StartTopmostWatchdog();
+            EnsureAstraTopmost(restoreIfHidden: true);
+        }
+
+        protected override void OnActivated(EventArgs e)
+        {
+            base.OnActivated(e);
+            EnsureAstraTopmost();
+        }
+
+        protected override void OnDeactivated(EventArgs e)
+        {
+            base.OnDeactivated(e);
+            EnsureAstraTopmost();
+        }
+
+        private void StartTopmostWatchdog()
+        {
+            if (topmostTimer != null) return;
+
+            topmostTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(900) };
+            topmostTimer.Tick += (_, _) => EnsureAstraTopmost(restoreIfHidden: true);
+            topmostTimer.Start();
+        }
+
+        private void EnsureAstraTopmost(bool restoreIfHidden = false)
+        {
+            if (forceClose || isFocusMode) return;
+
+            if (restoreIfHidden && !IsVisible)
+                Show();
+
+            if (!IsVisible) return;
+
+            if (WindowState == WindowState.Minimized)
+                WindowState = WindowState.Normal;
+
+            Topmost = true;
+
+            IntPtr handle = _windowHandle != IntPtr.Zero ? _windowHandle : new WindowInteropHelper(this).Handle;
+            if (handle == IntPtr.Zero) return;
+
+            SetWindowPos(
+                handle,
+                HwndTopmost,
+                0,
+                0,
+                0,
+                0,
+                SwpNoMove | SwpNoSize | SwpNoActivate | SwpNoOwnerZOrder | SwpShowWindow);
         }
 
         private void CheckMorningEvents()
@@ -215,9 +308,9 @@ namespace AstraCosmeris_
 
             if (currentState == PetState.Dragging) return;
 
-            if (currentFrames.Length > 0 && !isSmol)
+            if (currentFrameImages.Length > 0 && !isSmol)
             {
-                currentFrameIndex = (currentFrameIndex + 1) % currentFrames.Length;
+                currentFrameIndex = (currentFrameIndex + 1) % currentFrameImages.Length;
                 UpdateFrame();
             }
             string today = DateTime.Now.ToString("yyyy-MM-dd");
@@ -268,41 +361,95 @@ namespace AstraCosmeris_
 
             if (AssetPathHelper.IsInsideAssets(folderPath) && Directory.Exists(folderPath))
             {
-                currentFrames = Directory.GetFiles(folderPath, "*.*").Where(s => s.EndsWith(".png") || s.EndsWith(".jpg")).ToArray();
+                currentFrames = GetFramePaths(folderPath);
             }
             else
             {
                 string fallbackPath = Path.Combine(AssetPathHelper.AssetsRoot, folderName);
-                if (AssetPathHelper.IsInsideAssets(fallbackPath) && Directory.Exists(fallbackPath))
-                    currentFrames = Directory.GetFiles(fallbackPath, "*.*").Where(s => s.EndsWith(".png") || s.EndsWith(".jpg")).ToArray();
-                else
-                    currentFrames = Array.Empty<string>();
+                currentFrames = AssetPathHelper.IsInsideAssets(fallbackPath) && Directory.Exists(fallbackPath)
+                    ? GetFramePaths(fallbackPath)
+                    : Array.Empty<string>();
             }
 
             currentFrameIndex = 0;
+            currentFrameImages = LoadFrameImages(currentFrames);
         }
 
         public void RefreshOutfit()
         {
             ChangeState(currentState);
-            if (currentFrames.Length > 0) UpdateFrame();
+            if (currentFrameImages.Length > 0) UpdateFrame();
 
             // 👉 ÉP DASHBOARD THAY ĐỒ THEO NẾU NÓ ĐANG TỒN TẠI NGẦM
             dashboard?.RefreshOutfit();
         }
 
+        public void RefreshSmolSettings()
+        {
+            var config = DataManager.Data.SmolConfig;
+            smolSpeed = Math.Clamp(config.Speed, 0.2, 3.0);
+            smolAcceleration = Math.Clamp(config.Acceleration, 0.0, 2.0);
+            smolMomentumBoost = Math.Clamp(config.MomentumBoost, 0.0, 2.0);
+            smolBoostDurationSeconds = Math.Clamp(config.BoostDurationSeconds, 0.0, 12.0);
+            smolSize = Math.Clamp(config.Size, 72.0, 220.0);
+            ApplySmolPhysicsProfile();
+
+            if (isSmol)
+            {
+                this.Width = smolSize;
+                this.Height = smolSize;
+                PetImage.Width = smolSize * 0.75;
+                PetImage.Height = smolSize * 0.75;
+            }
+        }
+
         private void UpdateFrame()
         {
-            if (currentFrames.Length > 0 && !isSmol)
+            if (currentFrameImages.Length > 0 && !isSmol)
+            {
+                if (currentFrameIndex >= currentFrameImages.Length)
+                    currentFrameIndex = 0;
+
+                PetImage.Source = currentFrameImages[currentFrameIndex];
+            }
+        }
+
+        private static string[] GetFramePaths(string folderPath)
+        {
+            return Directory.GetFiles(folderPath, "*.*")
+                .Where(s => s.EndsWith(".png", StringComparison.OrdinalIgnoreCase) ||
+                            s.EndsWith(".jpg", StringComparison.OrdinalIgnoreCase) ||
+                            s.EndsWith(".jpeg", StringComparison.OrdinalIgnoreCase))
+                .OrderBy(s => s, StringComparer.OrdinalIgnoreCase)
+                .ToArray();
+        }
+
+        private static BitmapImage[] LoadFrameImages(IEnumerable<string> framePaths)
+        {
+            return framePaths
+                .Select(path => LoadFrozenBitmap(path, 420))
+                .Where(image => image != null)
+                .Cast<BitmapImage>()
+                .ToArray();
+        }
+
+        private static BitmapImage? LoadFrozenBitmap(string path, int decodePixelWidth)
+        {
+            try
             {
                 var bmp = new BitmapImage();
                 bmp.BeginInit();
-                bmp.UriSource = new Uri(currentFrames[currentFrameIndex]);
+                bmp.UriSource = new Uri(path, UriKind.Absolute);
+                bmp.DecodePixelWidth = Math.Max(1, decodePixelWidth);
                 bmp.CacheOption = BitmapCacheOption.OnLoad;
+                bmp.CreateOptions = BitmapCreateOptions.IgnoreImageCache;
                 bmp.EndInit();
                 bmp.Freeze();
-
-                PetImage.Source = bmp;
+                return bmp;
+            }
+            catch
+            {
+                return null;
             }
         }
 
@@ -321,6 +468,37 @@ namespace AstraCosmeris_
                 }
             }
             base.OnPreviewMouseRightButtonDown(e);
+        }
+
+        protected override void OnPreviewMouseRightButtonUp(MouseButtonEventArgs e)
+        {
+            base.OnPreviewMouseRightButtonUp(e);
+            if (e.Handled || isFocusMode) return;
+
+            e.Handled = true;
+            ShowAstraContextMenu();
+        }
+
+        private void ShowAstraContextMenu()
+        {
+            astraContextMenuWindow?.Close();
+            astraContextMenuWindow = new AstraContextMenuWindow(this, CreateAstraContextMenuItems());
+            astraContextMenuWindow.Closed += (_, _) => astraContextMenuWindow = null;
+            astraContextMenuWindow.Show();
+        }
+
+        private IReadOnlyList<AstraContextMenuItem> CreateAstraContextMenuItems()
+        {
+            return new[]
+            {
+                new AstraContextMenuItem { Header = "🤏 Smol Astra", Action = ToggleSmolMode },
+                new AstraContextMenuItem { Header = "👗 Wardrobe", Action = () => { if (!isFocusMode) OpenExclusiveWindow(new WardrobeWindow(this)); } },
+                new AstraContextMenuItem { Header = "💬 Big Chat", Action = OpenBigChatFromMenu },
+                new AstraContextMenuItem { Header = "🗂️ Dashboard", Action = OpenDashboard },
+                new AstraContextMenuItem { Header = "🍅 Pomodoro", Action = () => { if (!isFocusMode) OpenExclusiveWindow(new PomodoroSetupWindow(this)); } },
+                new AstraContextMenuItem { Header = "⚙️ Settings", Action = () => { if (!isFocusMode) OpenExclusiveWindow(new SettingsWindow()); } },
+                new AstraContextMenuItem { Header = "❌ Exit", Action = Close }
+            };
         }
 
         private void KeepInScreenBounds()
@@ -447,11 +625,10 @@ namespace AstraCosmeris_
                     _isDragging = false;
                     if (isSmol)
                     {
-                        string mode = DataManager.Data.Facts.ContainsKey("__PhysicsMode") ? DataManager.Data.Facts["__PhysicsMode"] : "0";
-
-                        if (mode == "1") { friction = 0.99; bounce = -0.95; velX = _throwVelX * 1.5; velY = _throwVelY * 1.5; }
-                        else if (mode == "2") { friction = 0.85; bounce = -0.4; velX = _throwVelX * 0.8; velY = _throwVelY * 0.8; }
-                        else { friction = 0.94; bounce = -0.7; velX = _throwVelX * 1.2; velY = _throwVelY * 1.2; }
+                        double throwMultiplier = ApplySmolPhysicsProfile();
+                        velX = _throwVelX * throwMultiplier * smolSpeed;
+                        velY = _throwVelY * throwMultiplier * smolSpeed;
+                        StartSmolBoostWindow();
 
                         ChangeState(PetState.Idle);
                     }
@@ -475,6 +652,7 @@ namespace AstraCosmeris_
 
             if (isSmol)
             {
+                velY += 0.12 * smolAcceleration;
                 velX *= friction;
                 velY *= friction;
                 this.Left += velX;
@@ -493,6 +671,8 @@ namespace AstraCosmeris_
                 else if (this.Top + this.Height > wa.Bottom) { this.Top = wa.Bottom - this.Height; velY *= bounce; hit = true; }
                 if (this.Left < wa.Left) { this.Left = wa.Left; velX *= bounce; hit = true; }
                 else if (this.Left + this.Width > wa.Right) { this.Left = wa.Right - this.Width; velX *= bounce; hit = true; }
+
+                ApplySmolMomentum(hit);
 
                 if (hit && (Math.Abs(velX) + Math.Abs(velY) > 5) && rand.Next(10) < 3)
                 {
@@ -536,25 +716,27 @@ namespace AstraCosmeris_
             var wa = SystemParameters.WorkArea;
             newWin.WindowStartupLocation = WindowStartupLocation.Manual;
 
+            if (currentExclusiveWindow == newWin && newWin.IsVisible)
+            {
+                newWin.Activate();
+                return;
+            }
+
             if (currentExclusiveWindow != null && currentExclusiveWindow.IsVisible)
             {
                 Window oldWin = currentExclusiveWindow;
-
-                DoubleAnimation slideDown = new DoubleAnimation
+                AnimateWindowToAstra(oldWin, () =>
                 {
-                    To = wa.Bottom + 50,
-                    Duration = TimeSpan.FromMilliseconds(300),
-                    EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseIn }
-                };
-                slideDown.Completed += (s, e) => {
-                    oldWin.Hide();
+                    HideOrCloseExclusiveWindow(oldWin);
+                });
 
-                    if (oldWin is SettingsWindow || oldWin is PomodoroSetupWindow || oldWin is ChatHistoryWindow || oldWin is WardrobeWindow)
-                        oldWin.Close();
-
+                var overlapTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(95) };
+                overlapTimer.Tick += (_, _) =>
+                {
+                    overlapTimer.Stop();
                     ShowNewWindow(newWin, wa);
                 };
-                oldWin.BeginAnimation(Window.TopProperty, slideDown);
+                overlapTimer.Start();
             }
             else ShowNewWindow(newWin, wa);
         }
@@ -562,88 +744,327 @@ namespace AstraCosmeris_
         private void ShowNewWindow(Window newWin, Rect wa)
         {
             currentExclusiveWindow = newWin;
-            newWin.Left = wa.Left + (wa.Width - newWin.Width) / 2;
-            newWin.Top = -newWin.Height - 50;
-            newWin.Show();
+            StopWindowAnimations(newWin);
 
-            double targetTop = wa.Top + (wa.Height - newWin.Height) / 2;
-            DoubleAnimation slideIn = new DoubleAnimation
+            double targetLeft = wa.Left + (wa.Width - GetWindowVisualWidth(newWin)) / 2;
+            double targetTop = wa.Top + (wa.Height - GetWindowVisualHeight(newWin)) / 2;
+            System.Windows.Point start = GetAstraWindowOrigin(newWin);
+
+            newWin.Left = start.X;
+            newWin.Top = start.Y;
+            newWin.Opacity = 0;
+            ScaleTransform? contentScale = PrepareWindowContentScale(newWin, 0.62);
+            newWin.Show();
+            newWin.UpdateLayout();
+
+            targetLeft = wa.Left + (wa.Width - GetWindowVisualWidth(newWin)) / 2;
+            targetTop = wa.Top + (wa.Height - GetWindowVisualHeight(newWin)) / 2;
+
+            var easing = new BackEase { Amplitude = 0.24, EasingMode = EasingMode.EaseOut };
+            var driftEase = new CubicEase { EasingMode = EasingMode.EaseOut };
+            DoubleAnimation flyX = new DoubleAnimation
+            {
+                To = targetLeft,
+                Duration = TimeSpan.FromMilliseconds(390),
+                EasingFunction = driftEase
+            };
+            DoubleAnimation flyY = new DoubleAnimation
             {
                 To = targetTop,
-                Duration = TimeSpan.FromMilliseconds(500),
-                EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseOut }
+                Duration = TimeSpan.FromMilliseconds(430),
+                EasingFunction = easing
             };
-            newWin.BeginAnimation(Window.TopProperty, slideIn);
+            DoubleAnimation fadeIn = new DoubleAnimation(1, TimeSpan.FromMilliseconds(260))
+            {
+                BeginTime = TimeSpan.FromMilliseconds(20)
+            };
+            DoubleAnimation scaleIn = new DoubleAnimation(1, TimeSpan.FromMilliseconds(420)) { EasingFunction = easing };
+            newWin.BeginAnimation(Window.LeftProperty, flyX);
+            newWin.BeginAnimation(Window.TopProperty, flyY);
+            newWin.BeginAnimation(Window.OpacityProperty, fadeIn);
+            if (contentScale != null)
+            {
+                contentScale.BeginAnimation(ScaleTransform.ScaleXProperty, scaleIn);
+                contentScale.BeginAnimation(ScaleTransform.ScaleYProperty, scaleIn);
+            }
+        }
+
+        private static ScaleTransform? PrepareWindowContentScale(Window window, double initialScale)
+        {
+            if (window.Content is not FrameworkElement content)
+                return null;
+
+            content.RenderTransformOrigin = new System.Windows.Point(0.5, 0.5);
+            var scale = new ScaleTransform(initialScale, initialScale);
+            content.RenderTransform = scale;
+            return scale;
         }
 
         public void CloseExclusiveWindow()
         {
             if (currentExclusiveWindow != null && currentExclusiveWindow.IsVisible)
             {
-                var wa = SystemParameters.WorkArea;
                 Window oldWin = currentExclusiveWindow;
-
-                DoubleAnimation slideDown = new DoubleAnimation
+                AnimateWindowToAstra(oldWin, () =>
                 {
-                    To = wa.Bottom + 50,
-                    Duration = TimeSpan.FromMilliseconds(400),
-                    EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseIn }
-                };
-
-                slideDown.Completed += (s, e) => {
-                    oldWin.Hide();
-
-                    if (oldWin is SettingsWindow || oldWin is PomodoroSetupWindow || oldWin is ChatHistoryWindow || oldWin is WardrobeWindow)
-                        oldWin.Close();
-
+                    HideOrCloseExclusiveWindow(oldWin);
                     if (currentExclusiveWindow == oldWin) currentExclusiveWindow = null;
-                };
-                oldWin.BeginAnimation(Window.TopProperty, slideDown);
+                });
             }
+        }
+
+        private void AnimateWindowToAstra(Window window, Action completed)
+        {
+            StopWindowAnimations(window);
+
+            System.Windows.Point target = GetAstraWindowOrigin(window);
+            ScaleTransform? contentScale = PrepareWindowContentScale(window, 1);
+            var easing = new CubicEase { EasingMode = EasingMode.EaseIn };
+
+            DoubleAnimation flyX = new DoubleAnimation(target.X, TimeSpan.FromMilliseconds(300))
+            {
+                EasingFunction = easing
+            };
+            DoubleAnimation flyY = new DoubleAnimation(target.Y, TimeSpan.FromMilliseconds(320))
+            {
+                EasingFunction = easing
+            };
+            DoubleAnimation fade = new DoubleAnimation(0, TimeSpan.FromMilliseconds(240))
+            {
+                BeginTime = TimeSpan.FromMilliseconds(45),
+                EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseIn }
+            };
+            DoubleAnimation scaleOut = new DoubleAnimation(0.62, TimeSpan.FromMilliseconds(300))
+            {
+                EasingFunction = easing
+            };
+
+            flyY.Completed += (s, e) => completed();
+            window.BeginAnimation(Window.LeftProperty, flyX);
+            window.BeginAnimation(Window.TopProperty, flyY);
+            window.BeginAnimation(Window.OpacityProperty, fade);
+
+            if (contentScale != null)
+            {
+                contentScale.BeginAnimation(ScaleTransform.ScaleXProperty, scaleOut);
+                contentScale.BeginAnimation(ScaleTransform.ScaleYProperty, scaleOut);
+            }
+        }
+
+        private void HideOrCloseExclusiveWindow(Window window)
+        {
+            StopWindowAnimations(window);
+
+            if (window is DashboardWindow dashboardWindow)
+            {
+                if (dashboard == dashboardWindow)
+                    dashboard = null;
+
+                dashboardWindow.Close();
+            }
+            else if (window is SettingsWindow || window is PomodoroSetupWindow || window is ChatHistoryWindow || window is WardrobeWindow)
+                window.Close();
+            else
+                window.Hide();
+
+            QueueMemoryTrim();
+        }
+
+        private void StopWindowAnimations(Window window)
+        {
+            window.BeginAnimation(Window.LeftProperty, null);
+            window.BeginAnimation(Window.TopProperty, null);
+            window.BeginAnimation(Window.OpacityProperty, null);
+
+            if (window.Content is FrameworkElement content && content.RenderTransform is ScaleTransform scale)
+            {
+                scale.BeginAnimation(ScaleTransform.ScaleXProperty, null);
+                scale.BeginAnimation(ScaleTransform.ScaleYProperty, null);
+            }
+        }
+
+        private System.Windows.Point GetAstraWindowOrigin(Window window)
+        {
+            double windowWidth = GetWindowVisualWidth(window);
+            double windowHeight = GetWindowVisualHeight(window);
+            return new System.Windows.Point(
+                Left + (ActualWidth > 0 ? ActualWidth : Width) / 2 - windowWidth / 2,
+                Top + (ActualHeight > 0 ? ActualHeight : Height) / 2 - windowHeight / 2);
+        }
+
+        private static double GetWindowVisualWidth(Window window)
+        {
+            if (window.ActualWidth > 0) return window.ActualWidth;
+            if (!double.IsNaN(window.Width) && window.Width > 0) return window.Width;
+            return 520;
+        }
+
+        private static double GetWindowVisualHeight(Window window)
+        {
+            if (window.ActualHeight > 0) return window.ActualHeight;
+            if (!double.IsNaN(window.Height) && window.Height > 0) return window.Height;
+            return 420;
+        }
+
+        private static void QueueMemoryTrim()
+        {
+            MemoryOptimizer.TrimSoon();
         }
 
         public void ToggleSmolMode()
         {
+            if (_isSmolTransitioning) return;
             var container = PetImage.Parent as FrameworkElement;
 
             if (!isSmol)
             {
-                isSmol = true;
+                _isSmolTransitioning = true;
                 originalWidth = this.Width; originalHeight = this.Height;
+                double targetSize = smolSize;
 
-                this.Width = 120;
-                this.Height = 120;
+                var easing = new BackEase { Amplitude = 0.28, EasingMode = EasingMode.EaseInOut };
+                DoubleAnimation shrinkWidth = new DoubleAnimation(targetSize, TimeSpan.FromMilliseconds(460)) { EasingFunction = easing };
+                DoubleAnimation shrinkHeight = new DoubleAnimation(targetSize, TimeSpan.FromMilliseconds(460)) { EasingFunction = easing };
+                DoubleAnimation spin = new DoubleAnimation(DragRotation.Angle + 360, TimeSpan.FromMilliseconds(520))
+                {
+                    EasingFunction = new CubicEase { EasingMode = EasingMode.EaseInOut }
+                };
 
-                if (container != null)
-                    container.RenderTransformOrigin = new System.Windows.Point(0.5, 0.5);
+                shrinkHeight.Completed += (s, e) =>
+                {
+                    this.BeginAnimation(Window.WidthProperty, null);
+                    this.BeginAnimation(Window.HeightProperty, null);
+                    DragRotation.BeginAnimation(RotateTransform.AngleProperty, null);
 
-                PetImage.Width = 90;
-                PetImage.Height = 90;
+                    isSmol = true;
+                    this.Width = targetSize;
+                    this.Height = targetSize;
 
-                string path = Path.Combine(AppContext.BaseDirectory, "assets", "rolling", "rolling.png");
-                if (File.Exists(path)) PetImage.Source = new BitmapImage(new Uri(path));
+                    if (container != null)
+                        container.RenderTransformOrigin = new System.Windows.Point(0.5, 0.5);
 
-                string mode = DataManager.Data.Facts.ContainsKey("__PhysicsMode") ? DataManager.Data.Facts["__PhysicsMode"] : "0";
-                if (mode == "1") { friction = 0.99; bounce = -0.95; }
-                else if (mode == "2") { friction = 0.85; bounce = -0.4; }
-                else { friction = 0.94; bounce = -0.7; }
+                    PetImage.Width = targetSize * 0.75;
+                    PetImage.Height = targetSize * 0.75;
 
-                velY = 0; velX = (rand.NextDouble() - 0.5) * 15;
+                    string path = Path.Combine(AppContext.BaseDirectory, "assets", "rolling", "rolling.png");
+                    var rollingImage = File.Exists(path) ? LoadFrozenBitmap(path, (int)Math.Ceiling(targetSize)) : null;
+                    if (rollingImage != null) PetImage.Source = rollingImage;
+
+                    ApplySmolPhysicsProfile();
+
+                    velY = 0;
+                    velX = (rand.NextDouble() - 0.5) * 15 * smolSpeed;
+                    StartSmolBoostWindow();
+                    currentRotation = DragRotation.Angle;
+                    _isSmolTransitioning = false;
+                };
+
+                this.BeginAnimation(Window.WidthProperty, shrinkWidth);
+                this.BeginAnimation(Window.HeightProperty, shrinkHeight);
+                DragRotation.BeginAnimation(RotateTransform.AngleProperty, spin);
             }
             else
             {
+                _isSmolTransitioning = true;
                 isSmol = false;
-                this.Width = originalWidth; this.Height = originalHeight;
+                double targetWidth = originalWidth > 0 ? originalWidth : 300;
+                double targetHeight = originalHeight > 0 ? originalHeight : 300;
 
                 if (container != null)
                     container.RenderTransformOrigin = new System.Windows.Point(0.5, 0.1);
 
-                PetImage.Width = double.NaN;
-                PetImage.Height = double.NaN;
+                var easing = new ElasticEase { Oscillations = 1, Springiness = 7, EasingMode = EasingMode.EaseOut };
+                DoubleAnimation growWidth = new DoubleAnimation(targetWidth, TimeSpan.FromMilliseconds(520)) { EasingFunction = easing };
+                DoubleAnimation growHeight = new DoubleAnimation(targetHeight, TimeSpan.FromMilliseconds(520)) { EasingFunction = easing };
+                DoubleAnimation unwind = new DoubleAnimation(0, TimeSpan.FromMilliseconds(360))
+                {
+                    EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
+                };
 
-                ChangeState(PetState.Idle);
-                DragRotation.Angle = 0;
+                growHeight.Completed += (s, e) =>
+                {
+                    this.BeginAnimation(Window.WidthProperty, null);
+                    this.BeginAnimation(Window.HeightProperty, null);
+                    DragRotation.BeginAnimation(RotateTransform.AngleProperty, null);
+                    this.Width = targetWidth;
+                    this.Height = targetHeight;
+
+                    PetImage.Width = double.NaN;
+                    PetImage.Height = double.NaN;
+
+                    ChangeState(PetState.Idle);
+                    UpdateFrame();
+                    DragRotation.Angle = 0;
+                    currentRotation = 0;
+                    _isSmolTransitioning = false;
+                };
+
+                this.BeginAnimation(Window.WidthProperty, growWidth);
+                this.BeginAnimation(Window.HeightProperty, growHeight);
+                DragRotation.BeginAnimation(RotateTransform.AngleProperty, unwind);
             }
+        }
+
+        private double ApplySmolPhysicsProfile()
+        {
+            int mode = Math.Clamp(DataManager.Data.SmolConfig.PhysicsMode, 0, 2);
+
+            if (mode == 1)
+            {
+                friction = 0.99;
+                bounce = -0.95;
+                return 1.5;
+            }
+
+            if (mode == 2)
+            {
+                friction = 0.85;
+                bounce = -0.4;
+                return 0.8;
+            }
+
+            friction = 0.94;
+            bounce = -0.7;
+            return 1.2;
+        }
+
+        private void StartSmolBoostWindow()
+        {
+            smolBoostEndsAtUtc = smolMomentumBoost > 0 && smolBoostDurationSeconds > 0
+                ? DateTime.UtcNow.AddSeconds(smolBoostDurationSeconds)
+                : DateTime.MinValue;
+        }
+
+        private void ApplySmolMomentum(bool hitWall)
+        {
+            if (smolMomentumBoost <= 0) return;
+
+            double speed = Math.Sqrt((velX * velX) + (velY * velY));
+            if (speed < 0.08) return;
+
+            if (DateTime.UtcNow <= smolBoostEndsAtUtc)
+            {
+                double cruiseBoost = 1 + (smolMomentumBoost * 0.035);
+                double wallBoost = hitWall ? 1 + (smolMomentumBoost * 0.12) : 1;
+                LimitSmolVelocity(speed * cruiseBoost * wallBoost);
+                return;
+            }
+
+            double energyLoss = Math.Clamp(0.985 - (smolMomentumBoost * 0.018), 0.92, 0.985);
+            velX *= energyLoss;
+            velY *= energyLoss;
+        }
+
+        private void LimitSmolVelocity(double requestedSpeed)
+        {
+            double currentSpeed = Math.Sqrt((velX * velX) + (velY * velY));
+            if (currentSpeed < 0.08) return;
+
+            double maxSpeed = 12 + (smolSpeed * 10) + (smolMomentumBoost * 16);
+            double targetSpeed = Math.Clamp(requestedSpeed, 0, maxSpeed);
+            double multiplier = targetSpeed / currentSpeed;
+            velX *= multiplier;
+            velY *= multiplier;
         }
 
         public void OpenDashboard() { if (isFocusMode) return; DataManager.TrackDashboardOpen(); if (dashboard == null || !dashboard.IsLoaded) { dashboard = new DashboardWindow(); } OpenExclusiveWindow(dashboard); }
@@ -657,18 +1078,22 @@ namespace AstraCosmeris_
 
         private void MenuBigChat_Click(object sender, RoutedEventArgs e)
         {
-            if (!isFocusMode && !isBigChatOpen)
-            {
-                isBigChatOpen = true;
-                bigChatWindow = new ChatHistoryWindow(this);
-                bigChatWindow.Closed += (s, args) => { isBigChatOpen = false; bigChatWindow = null; ChangeState(PetState.Idle); };
-                OpenExclusiveWindow(bigChatWindow);
-            }
+            OpenBigChatFromMenu();
         }
         private void MenuDashboard_Click(object sender, RoutedEventArgs e) => OpenDashboard();
-        private void MenuPomodoro_Click(object sender, RoutedEventArgs e) { if (!isFocusMode) { OpenExclusiveWindow(new PomodoroSetupWindow(this)); } }
+        private void MenuPomodoro_Click(object sender, RoutedEventArgs e) { if (!isFocusMode) OpenExclusiveWindow(new PomodoroSetupWindow(this)); }
         private void MenuSettings_Click(object sender, RoutedEventArgs e) { if (!isFocusMode) OpenExclusiveWindow(new SettingsWindow()); }
-        private void MenuExit_Click(object sender, RoutedEventArgs e) => this.Close();
+        private void MenuExit_Click(object sender, RoutedEventArgs e) => Close();
+
+        private void OpenBigChatFromMenu()
+        {
+            if (isFocusMode || isBigChatOpen) return;
+
+            isBigChatOpen = true;
+            bigChatWindow = new ChatHistoryWindow(this);
+            bigChatWindow.Closed += (s, args) => { isBigChatOpen = false; bigChatWindow = null; ChangeState(PetState.Idle); };
+            OpenExclusiveWindow(bigChatWindow);
+        }
 
         private void TaskRadarTimer_Tick(object? sender, EventArgs e)
         {
@@ -745,6 +1170,7 @@ namespace AstraCosmeris_
         protected override void OnSourceInitialized(EventArgs e)
         {
             base.OnSourceInitialized(e);
+            HideMainPetFromTaskView();
             _windowHandle = new System.Windows.Interop.WindowInteropHelper(this).Handle;
             _source = System.Windows.Interop.HwndSource.FromHwnd(_windowHandle);
             _source.AddHook(HwndHook);
@@ -789,11 +1215,6 @@ namespace AstraCosmeris_
 
         protected override void OnClosing(System.ComponentModel.CancelEventArgs e)
         {
-            randomThoughtTimer?.Stop();
-            taskRadarTimer?.Stop();
-            animTimer?.Stop();
-            physicsTimer?.Stop();
-
             if (!forceClose)
             {
                 e.Cancel = true;
@@ -801,7 +1222,17 @@ namespace AstraCosmeris_
                 if (existingExitWin != null) { existingExitWin.Activate(); return; }
                 new ExitConfirmWindow(this).Show();
             }
-            else { if (trayIcon != null) { trayIcon.Visible = false; trayIcon.Dispose(); } }
+            else
+            {
+                randomThoughtTimer?.Stop();
+                taskRadarTimer?.Stop();
+                animTimer?.Stop();
+                topmostTimer?.Stop();
+                physicsTimer?.Stop();
+                spamTimer?.Stop();
+                StopReminderStorm();
+                if (trayIcon != null) { trayIcon.Visible = false; trayIcon.Dispose(); }
+            }
         }
     }
 }

@@ -8,23 +8,25 @@
     <Window.Resources>
         <Style x:Key="SidebarBtn" TargetType="Button">
             <Setter Property="Background" Value="Transparent"/>
-            <Setter Property="Foreground" Value="#2F3273"/>
+            <Setter Property="Foreground" Value="#FDF8E2"/>
             <Setter Property="FontSize" Value="16"/>
             <Setter Property="FontWeight" Value="Bold"/>
             <Setter Property="Padding" Value="15,12"/>
-            <Setter Property="Margin" Value="10,5"/>
+            <Setter Property="Margin" Value="10,0"/>
             <Setter Property="Cursor" Value="Hand"/>
             <Setter Property="HorizontalContentAlignment" Value="Left"/>
             <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Panel.ZIndex" Value="1"/>
+            <EventSetter Event="MouseEnter" Handler="SidebarBtn_MouseEnter"/>
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
-                        <Border x:Name="Bg" Background="{TemplateBinding Background}" CornerRadius="12">
+                        <Border x:Name="Bg" Background="{TemplateBinding Background}" CornerRadius="14">
                             <ContentPresenter Margin="{TemplateBinding Padding}"/>
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Bg" Property="Background" Value="#DFE9F5"/>
+                                <Setter TargetName="Bg" Property="Opacity" Value="0.92"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -33,9 +35,9 @@
         </Style>
     </Window.Resources>
 
-    <Border Background="#FDF8E2" CornerRadius="20" BorderBrush="#2F3273" BorderThickness="3" Margin="10" MouseLeftButtonDown="Window_MouseLeftButtonDown">
+    <Border Background="#FDF8E2" CornerRadius="20" BorderBrush="#2F3273" BorderThickness="2" Margin="10" MouseLeftButtonDown="Window_MouseLeftButtonDown">
         <Border.Effect>
-            <DropShadowEffect BlurRadius="20" Opacity="0.4" ShadowDepth="5"/>
+            <DropShadowEffect BlurRadius="22" Opacity="0.18" ShadowDepth="5" Color="#2F3273"/>
         </Border.Effect>
         <Grid>
             <Grid.ColumnDefinitions>
@@ -43,22 +45,30 @@
                 <ColumnDefinition Width="*"/>
             </Grid.ColumnDefinitions>
 
-            <Border Grid.Column="0" Background="#9FB2D4" CornerRadius="17,0,0,17">
-                <StackPanel Margin="0,20,0,0">
-                    <TextBlock Text="⚙️ CÀI ĐẶT" FontSize="22" FontWeight="Black" Foreground="#2F3273" Margin="20,0,0,30"/>
-                    <Button x:Name="BtnTabApi" Content="🌐 Kết Nối AI" Style="{StaticResource SidebarBtn}" Click="MenuBtn_Click"/>
-                    <Button x:Name="BtnTabPersona" Content="🎭 Tính Cách" Style="{StaticResource SidebarBtn}" Click="MenuBtn_Click"/>
-                    <Button x:Name="BtnTabMemory" Content="🧠 Trí Nhớ" Style="{StaticResource SidebarBtn}" Click="MenuBtn_Click"/>
-                    <Button x:Name="BtnTabNoti" Content="🔔 Thông Báo" Style="{StaticResource SidebarBtn}" Click="MenuBtn_Click"/>
-                    <Button x:Name="BtnTabSystem" Content="💻 Hệ Thống" Style="{StaticResource SidebarBtn}" Click="MenuBtn_Click"/>
+            <Border Grid.Column="0" Background="#2F3273" BorderBrush="#2F3273" BorderThickness="0,0,1,0" CornerRadius="17,0,0,17">
+                <Grid x:Name="SidebarHost" MouseLeave="SidebarHost_MouseLeave">
+                    <Border x:Name="SidebarBlob" Height="46" Background="#566085" BorderBrush="#FDF8E2" BorderThickness="1" CornerRadius="15" Margin="10,0,10,0" VerticalAlignment="Top" Opacity="0" IsHitTestVisible="False">
+                        <Border.RenderTransform>
+                            <TranslateTransform x:Name="SidebarBlobTranslate" Y="0"/>
+                        </Border.RenderTransform>
+                    </Border>
+                <StackPanel x:Name="SidebarPanel" Margin="0,20,0,0">
+                    <TextBlock Text="Astra Settings" FontSize="22" FontWeight="Black" Foreground="#FDF8E2" Margin="20,0,0,30"/>
+                    <Button x:Name="BtnTabApi" Content="🌐 Kết nối AI" Style="{StaticResource SidebarBtn}" Click="MenuBtn_Click"/>
+                    <Button x:Name="BtnTabPersona" Content="🎭 Tính cách" Style="{StaticResource SidebarBtn}" Click="MenuBtn_Click"/>
+                    <Button x:Name="BtnTabMemory" Content="🧠 Trí nhớ" Style="{StaticResource SidebarBtn}" Click="MenuBtn_Click"/>
+                    <Button x:Name="BtnTabNoti" Content="🔔 Thông báo" Style="{StaticResource SidebarBtn}" Click="MenuBtn_Click"/>
+                    <Button x:Name="BtnTabSmol" Content="🤏 Smol Astra" Style="{StaticResource SidebarBtn}" Click="MenuBtn_Click"/>
+                    <Button x:Name="BtnTabSystem" Content="💻 Hệ thống" Style="{StaticResource SidebarBtn}" Click="MenuBtn_Click"/>
                 </StackPanel>
+                </Grid>
             </Border>
 
             <Grid Grid.Column="1" Margin="25">
                 <Button Content="✖" HorizontalAlignment="Right" VerticalAlignment="Top" FontSize="20" FontWeight="Bold" Foreground="#2F3273" Background="Transparent" BorderThickness="0" Cursor="Hand" Click="BtnClose_Click"/>
 
                 <StackPanel x:Name="TabApi" Visibility="Visible" Margin="0,40,0,0">
-                    <TextBlock Text="Cấu hình Não bộ AI" FontSize="24" FontWeight="Bold" Foreground="#2F3273" Margin="0,0,0,20"/>
+                    <TextBlock Text="Kết nối AI an toàn" FontSize="24" FontWeight="Bold" Foreground="#2F3273" Margin="0,0,0,20"/>
 
                     <TextBlock Text="Nhà cung cấp (Provider):" FontWeight="Bold" Margin="0,0,0,5"/>
                     <ComboBox x:Name="CboProvider" FontSize="15" Padding="5" SelectionChanged="CboProvider_SelectionChanged" Margin="0,0,0,15">
@@ -75,11 +85,11 @@
 
                     <TextBlock Text="API Key (ẩn khi nhập):" FontWeight="Bold" Margin="0,0,0,5"/>
                     <PasswordBox x:Name="TxtApiKey" FontSize="15" Padding="8" Margin="0,0,0,6"/>
-                    <TextBlock Text="Khóa được lưu trong hồ sơ Windows của cậu." FontSize="12" Foreground="#666" Margin="0,0,0,15"/>
+                    <TextBlock Text="Khóa được bảo vệ trong hồ sơ Windows. Advanced: nếu đổi máy, hãy nhập lại key thay vì copy file dữ liệu." FontSize="12" Foreground="#566085" Margin="0,0,0,15" TextWrapping="Wrap"/>
                 </StackPanel>
 
                 <StackPanel x:Name="TabPersona" Visibility="Collapsed" Margin="0,40,0,0">
-                    <TextBlock Text="Lựa chọn Tính Cách" FontSize="24" FontWeight="Bold" Foreground="#2F3273" Margin="0,0,0,20"/>
+                    <TextBlock Text="Giọng nói của Astra" FontSize="24" FontWeight="Bold" Foreground="#2F3273" Margin="0,0,0,20"/>
 
                     <StackPanel Orientation="Horizontal" Margin="0,0,0,15">
                         <RadioButton x:Name="RadPresetPersona" Content="Dùng mẫu có sẵn" FontSize="16" FontWeight="Bold" Foreground="#2F3273" Margin="0,0,20,0" Checked="PersonaToggle_Checked"/>
@@ -92,15 +102,15 @@
                         <ComboBoxItem Content="💼 Nữ Chủ Tịch (Lạnh lùng)"/>
                         <ComboBoxItem Content="🤪 Hài hước, Gen Z"/>
                     </ComboBox>
-                    <TextBlock x:Name="TxtPersonaDesc" Text="..." TextWrapping="Wrap" Margin="0,0,0,15" FontSize="14" Foreground="#555" LineHeight="22"/>
+                    <TextBlock x:Name="TxtPersonaDesc" Text="..." TextWrapping="Wrap" Margin="0,0,0,15" FontSize="14" Foreground="#566085" LineHeight="22"/>
 
-                    <TextBox x:Name="TxtCustomPersona" Visibility="Collapsed" Height="120" TextWrapping="Wrap" AcceptsReturn="True" FontSize="14" Padding="10" Margin="0,0,0,15" Background="#F0F4FA" BorderBrush="#9FB2D4" Text="Nhập System Prompt của cậu vào đây..."/>
+                    <TextBox x:Name="TxtCustomPersona" Visibility="Collapsed" Height="120" TextWrapping="Wrap" AcceptsReturn="True" FontSize="14" Padding="10" Margin="0,0,0,15" Background="#FFFDF4" BorderBrush="#2F3273" Text="Nhập System Prompt của cậu vào đây..."/>
                 </StackPanel>
 
                 <StackPanel x:Name="TabMemory" Visibility="Collapsed" Margin="0,40,0,0">
                     <TextBlock Text="Trí nhớ của Astra" FontSize="24" FontWeight="Bold" Foreground="#2F3273" Margin="0,0,0,20"/>
-                    <TextBlock Text="Astra đang nhớ những điều này về cậu:" Margin="0,0,0,10"/>
-                    <ListView x:Name="ListFacts" Height="300" BorderThickness="1" BorderBrush="#CCC" Background="White">
+                    <TextBlock Text="Những mẩu nhớ đang được lưu lại:" Margin="0,0,0,10"/>
+                    <ListView x:Name="ListFacts" Height="300" BorderThickness="1" BorderBrush="#2F3273" Background="#FFFDF4">
                         <ListView.ItemTemplate>
                             <DataTemplate>
                                 <Grid Margin="5" Width="520">
@@ -117,15 +127,16 @@
                 </StackPanel>
 
                 <StackPanel x:Name="TabNoti" Visibility="Collapsed" Margin="0,40,0,0">
-                    <TextBlock Text="Cài đặt Thông báo" FontSize="24" FontWeight="Bold" Foreground="#2F3273" Margin="0,0,0,20"/>
-                    <CheckBox x:Name="ChkSound" Content="🔊 Bật âm thanh (Ting ting) khi có thông báo" FontSize="16" FontWeight="Bold" Margin="0,0,0,20"/>
+                    <TextBlock Text="Thông báo dịu mắt" FontSize="24" FontWeight="Bold" Foreground="#2F3273" Margin="0,0,0,20"/>
+                    <CheckBox x:Name="ChkSound" Content="🔊 Phát âm báo nhẹ khi có nhắc nhở" FontSize="16" FontWeight="Bold" Margin="0,0,0,20"/>
                     <TextBlock Text="Thời gian hiển thị (giây):" FontWeight="Bold" Margin="0,0,0,5"/>
                     <TextBox x:Name="TxtDuration" FontSize="15" Padding="8" Width="100" HorizontalAlignment="Left" Margin="0,0,0,15"/>
-                    <Button Content="Test Thông Báo" Width="150" HorizontalAlignment="Left" Padding="10" Background="#9FB2D4" FontWeight="Bold" Cursor="Hand" Click="BtnTestNoti_Click"/>
+                    <Button Content="Test Thông Báo" Width="150" HorizontalAlignment="Left" Padding="10" Background="#FDF8E2" BorderBrush="#2F3273" FontWeight="Bold" Cursor="Hand" Click="BtnTestNoti_Click"/>
                 </StackPanel>
 
-                <StackPanel x:Name="TabSystem" Visibility="Collapsed" Margin="0,40,0,0">
-                    <TextBlock Text="Quản lý Hệ thống" FontSize="24" FontWeight="Bold" Foreground="#2F3273" Margin="0,0,0,20"/>
+                <ScrollViewer x:Name="TabSmol" Visibility="Collapsed" Margin="0,40,0,60" VerticalScrollBarVisibility="Auto">
+                    <StackPanel>
+                    <TextBlock Text="Smol Astra physics" FontSize="24" FontWeight="Bold" Foreground="#2F3273" Margin="0,0,0,20"/>
 
                     <TextBlock Text="Vật lý Smol Astra (Ném văng):" FontWeight="Bold" Margin="0,0,0,5"/>
                     <ComboBox x:Name="CboPhysics" FontSize="15" Padding="5" Margin="0,0,0,20">
@@ -134,8 +145,66 @@
                         <ComboBoxItem Content="Nặng nề, nhanh dừng (Nghiêm túc)"/>
                     </ComboBox>
 
-                    <Button Content="🧹 Xóa lịch sử Chat" Padding="15" Margin="0,0,0,15" Background="#FFCDD2" Foreground="#D32F2F" FontWeight="Bold" Cursor="Hand" Click="BtnClearChat_Click"/>
-                    <Button Content="⚠️ KHÔI PHỤC CÀI ĐẶT GỐC" Padding="15" Background="Red" Foreground="White" FontWeight="Bold" Cursor="Hand" Click="BtnFactoryReset_Click"/>
+                    <Grid Margin="0,0,0,16">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="70"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="Tốc độ ném" FontWeight="Bold"/>
+                        <TextBlock x:Name="TxtSmolSpeedValue" Grid.Column="1" Text="1.0x" HorizontalAlignment="Right" Foreground="#2F3273"/>
+                        <Slider x:Name="SldSmolSpeed" Grid.ColumnSpan="2" Margin="0,24,0,0" Minimum="0.2" Maximum="3" TickFrequency="0.1" ValueChanged="SmolSlider_ValueChanged"/>
+                    </Grid>
+
+                    <Grid Margin="0,0,0,16">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="70"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="Gia tốc rơi" FontWeight="Bold"/>
+                        <TextBlock x:Name="TxtSmolAccelValue" Grid.Column="1" Text="0.0x" HorizontalAlignment="Right" Foreground="#2F3273"/>
+                        <Slider x:Name="SldSmolAcceleration" Grid.ColumnSpan="2" Margin="0,24,0,0" Minimum="0" Maximum="2" TickFrequency="0.1" ValueChanged="SmolSlider_ValueChanged"/>
+                    </Grid>
+
+                    <Grid Margin="0,0,0,16">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="70"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="Tăng tốc khi va chạm" FontWeight="Bold"/>
+                        <TextBlock x:Name="TxtSmolBoostValue" Grid.Column="1" Text="0.0x" HorizontalAlignment="Right" Foreground="#2F3273"/>
+                        <Slider x:Name="SldSmolBoost" Grid.ColumnSpan="2" Margin="0,24,0,0" Minimum="0" Maximum="2" TickFrequency="0.1" ValueChanged="SmolSlider_ValueChanged"/>
+                    </Grid>
+
+                    <Grid Margin="0,0,0,16">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="70"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="Thời gian giữ tăng tốc" FontWeight="Bold"/>
+                        <TextBlock x:Name="TxtSmolBoostTimerValue" Grid.Column="1" Text="3.0s" HorizontalAlignment="Right" Foreground="#2F3273"/>
+                        <Slider x:Name="SldSmolBoostTimer" Grid.ColumnSpan="2" Margin="0,24,0,0" Minimum="0" Maximum="12" TickFrequency="0.5" ValueChanged="SmolSlider_ValueChanged"/>
+                    </Grid>
+
+                    <Grid Margin="0,0,0,10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="70"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="Kích thước" FontWeight="Bold"/>
+                        <TextBlock x:Name="TxtSmolSizeValue" Grid.Column="1" Text="120 px" HorizontalAlignment="Right" Foreground="#2F3273"/>
+                        <Slider x:Name="SldSmolSize" Grid.ColumnSpan="2" Margin="0,24,0,0" Minimum="72" Maximum="220" TickFrequency="1" ValueChanged="SmolSlider_ValueChanged"/>
+                    </Grid>
+
+                    <TextBlock Text="Advanced: tốc độ nhân vận tốc lúc thả chuột; gia tốc rơi thêm lực xuống mỗi frame; tăng tốc khi va chạm mở một cửa sổ boost có giới hạn tốc độ, rồi tự giảm năng lượng khi hết giờ." TextWrapping="Wrap" Foreground="#566085" FontSize="12" Margin="0,10,12,0"/>
+                    </StackPanel>
+                </ScrollViewer>
+
+                <StackPanel x:Name="TabSystem" Visibility="Collapsed" Margin="0,40,0,0">
+                    <TextBlock Text="Hệ thống và dữ liệu" FontSize="24" FontWeight="Bold" Foreground="#2F3273" Margin="0,0,0,20"/>
+                    <TextBlock Text="Những nút dưới đây tác động trực tiếp lên dữ liệu đã lưu. Astra sẽ luôn hỏi lại trước khi xóa." TextWrapping="Wrap" Foreground="#566085" Margin="0,0,0,18"/>
+
+                    <Button Content="🧹 Xóa lịch sử chat" Padding="15" Margin="0,0,0,15" Background="#FFE0E7" Foreground="#B8324F" FontWeight="Bold" Cursor="Hand" Click="BtnClearChat_Click"/>
+                    <Button Content="⚠ Khôi phục cài đặt gốc" Padding="15" Background="#B8324F" Foreground="White" FontWeight="Bold" Cursor="Hand" Click="BtnFactoryReset_Click"/>
                 </StackPanel>
 
                 <Button Content="💾 LƯU CÀI ĐẶT" VerticalAlignment="Bottom" HorizontalAlignment="Right" Width="180" Height="45" Background="#2F3273" Foreground="White" FontSize="16" FontWeight="Bold" BorderThickness="0" Cursor="Hand" Click="BtnSave_Click">

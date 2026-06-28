@@ -12,12 +12,14 @@ namespace AstraCosmeris_
         public ExitConfirmWindow()
         {
             InitializeComponent();
+            AstraWindowTransitions.EnableSoftClose(this);
             LoadDynamicImage();
         }
 
         public ExitConfirmWindow(MainWindow main)
         {
             InitializeComponent();
+            AstraWindowTransitions.EnableSoftClose(this);
             parentMain = main;
             LoadDynamicImage();
         }

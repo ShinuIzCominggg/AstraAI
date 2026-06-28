@@ -71,5 +71,12 @@ namespace AstraCosmeris_
 
         private void BtnAction1_Click(object sender, RoutedEventArgs e) { _action1?.Invoke(); CloseOut(); }
         private void BtnAction2_Click(object sender, RoutedEventArgs e) { _action2?.Invoke(); CloseOut(); }
+
+        protected override void OnClosed(EventArgs e)
+        {
+            _closeTimer.Stop();
+            MemoryOptimizer.TrimSoon();
+            base.OnClosed(e);
+        }
     }
 }

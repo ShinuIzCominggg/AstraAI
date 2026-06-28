@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.ComponentModel;
 using System.Data;
 using System.Diagnostics;
 using System.IO;
@@ -13,6 +14,7 @@ using System.Windows.Documents;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
+using System.Windows.Threading;
 
 namespace AstraCosmeris_
 {
@@ -34,6 +36,8 @@ namespace AstraCosmeris_
         private int _historyIndex = -1;
         private List<PaletteItem> _systemCommands = new List<PaletteItem>();
         private bool _isSuggestionsOpen = false;
+        private bool _allowAnimatedClose = false;
+        private bool _isClosingAnimation = false;
 
         // --- WIN API CHO SYSTEM CONTROLS ---
         [DllImport("user32.dll")]
@@ -55,8 +59,106 @@ namespace AstraCosmeris_
             InitSystemCommands();
 
             this.Loaded += (s, e) => {
+                PlayOpenAnimation();
                 InputBox.Focus();
             };
+            this.Closing += ChatInputWindow_Closing;
+        }
+
+        private void PlayOpenAnimation()
+        {
+            StopPaletteAnimations();
+            UpdateLayout();
+
+            double targetLeft = double.IsNaN(Left) ? GetCenteredScreenLeft() : Left;
+            double targetTop = double.IsNaN(Top) ? GetCenteredScreenTop() : Top;
+            System.Windows.Point start = GetAstraOrigin();
+
+            Left = start.X;
+            Top = start.Y;
+            Opacity = 0;
+            PaletteScale.ScaleX = 0.72;
+            PaletteScale.ScaleY = 0.72;
+            PaletteSlide.Y = 14;
+
+            var flyEase = new CubicEase { EasingMode = EasingMode.EaseOut };
+            var popEase = new BackEase { Amplitude = 0.24, EasingMode = EasingMode.EaseOut };
+
+            BeginAnimation(Window.LeftProperty, new DoubleAnimation(targetLeft, TimeSpan.FromMilliseconds(360)) { EasingFunction = flyEase });
+            BeginAnimation(Window.TopProperty, new DoubleAnimation(targetTop, TimeSpan.FromMilliseconds(420)) { EasingFunction = popEase });
+            BeginAnimation(OpacityProperty, new DoubleAnimation(1, TimeSpan.FromMilliseconds(230)) { BeginTime = TimeSpan.FromMilliseconds(45) });
+            PaletteScale.BeginAnimation(ScaleTransform.ScaleXProperty, new DoubleAnimation(1, TimeSpan.FromMilliseconds(330)) { EasingFunction = popEase });
+            PaletteScale.BeginAnimation(ScaleTransform.ScaleYProperty, new DoubleAnimation(1, TimeSpan.FromMilliseconds(330)) { EasingFunction = popEase });
+            PaletteSlide.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(0, TimeSpan.FromMilliseconds(260)) { EasingFunction = flyEase });
+
+            Dispatcher.BeginInvoke(new Action(() => InputBox.Focus()), DispatcherPriority.ApplicationIdle);
+        }
+
+        private void ChatInputWindow_Closing(object? sender, CancelEventArgs e)
+        {
+            if (_allowAnimatedClose || _isClosingAnimation || !IsVisible) return;
+
+            e.Cancel = true;
+            PlayCloseAnimation(() =>
+            {
+                _allowAnimatedClose = true;
+                Close();
+            });
+        }
+
+        private void PlayCloseAnimation(Action completed)
+        {
+            _isClosingAnimation = true;
+            StopPaletteAnimations();
+
+            System.Windows.Point target = GetAstraOrigin();
+            var easeIn = new CubicEase { EasingMode = EasingMode.EaseIn };
+            DoubleAnimation fade = new DoubleAnimation(0, TimeSpan.FromMilliseconds(190))
+            {
+                BeginTime = TimeSpan.FromMilliseconds(35),
+                EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseIn }
+            };
+            fade.Completed += (s, e) => completed();
+
+            BeginAnimation(Window.LeftProperty, new DoubleAnimation(target.X, TimeSpan.FromMilliseconds(260)) { EasingFunction = easeIn });
+            BeginAnimation(Window.TopProperty, new DoubleAnimation(target.Y, TimeSpan.FromMilliseconds(280)) { EasingFunction = easeIn });
+            BeginAnimation(OpacityProperty, fade);
+            PaletteScale.BeginAnimation(ScaleTransform.ScaleXProperty, new DoubleAnimation(0.74, TimeSpan.FromMilliseconds(240)) { EasingFunction = easeIn });
+            PaletteScale.BeginAnimation(ScaleTransform.ScaleYProperty, new DoubleAnimation(0.74, TimeSpan.FromMilliseconds(240)) { EasingFunction = easeIn });
+            PaletteSlide.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(12, TimeSpan.FromMilliseconds(220)) { EasingFunction = easeIn });
+        }
+
+        private void StopPaletteAnimations()
+        {
+            BeginAnimation(Window.LeftProperty, null);
+            BeginAnimation(Window.TopProperty, null);
+            BeginAnimation(OpacityProperty, null);
+            PaletteScale.BeginAnimation(ScaleTransform.ScaleXProperty, null);
+            PaletteScale.BeginAnimation(ScaleTransform.ScaleYProperty, null);
+            PaletteSlide.BeginAnimation(TranslateTransform.YProperty, null);
+        }
+
+        private System.Windows.Point GetAstraOrigin()
+        {
+            double width = ActualWidth > 0 ? ActualWidth : Width;
+            double height = ActualHeight > 0 ? ActualHeight : 120;
+            return new System.Windows.Point(
+                parentPet.Left + parentPet.Width / 2 - width / 2,
+                parentPet.Top + parentPet.Height / 2 - height / 2);
+        }
+
+        private double GetCenteredScreenLeft()
+        {
+            var wa = SystemParameters.WorkArea;
+            double width = ActualWidth > 0 ? ActualWidth : Width;
+            return wa.Left + (wa.Width - width) / 2;
+        }
+
+        private double GetCenteredScreenTop()
+        {
+            var wa = SystemParameters.WorkArea;
+            double height = ActualHeight > 0 ? ActualHeight : 120;
+            return wa.Top + (wa.Height - height) / 2;
         }
 
         private void InitSystemCommands()
@@ -109,6 +211,12 @@ namespace AstraCosmeris_
             // 2. LỆNH HỆ THỐNG CƠ BẢN (/)
             if (text.StartsWith("/"))
             {
+                if (text.Equals("/bankai", StringComparison.OrdinalIgnoreCase))
+                {
+                    ShowQuickList(new List<PaletteItem> { new PaletteItem { Icon = "✦", Title = "Bankai", Description = "Một hiệu ứng nhỏ, không đụng tới hệ thống.", ActionCommand = "egg_bankai" } });
+                    return;
+                }
+
                 if (text.StartsWith("/find "))
                 {
                     string query = text.Substring(6).Trim();
@@ -183,7 +291,9 @@ namespace AstraCosmeris_
                     SuggestionsContainer.BeginAnimation(UIElement.OpacityProperty, fadeIn);
                     SuggestionsTranslate.BeginAnimation(TranslateTransform.YProperty, slideDown);
                 }
-                if (LstSuggestions.SelectedIndex == -1) LstSuggestions.SelectedIndex = 0;
+                LstSuggestions.SelectedIndex = 0;
+                ScrollSelectedSuggestionIntoView();
+                MoveSuggestionBlobToSelection(true);
             }
             else HideSuggestions();
         }
@@ -204,6 +314,7 @@ namespace AstraCosmeris_
 
                 SuggestionsContainer.BeginAnimation(UIElement.OpacityProperty, fadeOut);
                 SuggestionsTranslate.BeginAnimation(TranslateTransform.YProperty, slideUp);
+                SuggestionBlob.BeginAnimation(UIElement.OpacityProperty, new DoubleAnimation(0, TimeSpan.FromMilliseconds(120)));
             }
         }
 
@@ -273,10 +384,28 @@ namespace AstraCosmeris_
 
         private void InputBox_PreviewKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
         {
-            if (LstSuggestions.Visibility == Visibility.Visible)
+            if (_isSuggestionsOpen && LstSuggestions.Items.Count > 0)
             {
-                if (e.Key == Key.Down) { e.Handled = true; if (LstSuggestions.SelectedIndex < LstSuggestions.Items.Count - 1) LstSuggestions.SelectedIndex++; return; }
-                if (e.Key == Key.Up) { e.Handled = true; if (LstSuggestions.SelectedIndex > 0) LstSuggestions.SelectedIndex--; return; }
+                if (e.Key == Key.Down)
+                {
+                    e.Handled = true;
+                    MoveSuggestionSelection(1);
+                    return;
+                }
+
+                if (e.Key == Key.Up)
+                {
+                    e.Handled = true;
+                    MoveSuggestionSelection(-1);
+                    return;
+                }
+
+                if (e.Key == Key.Enter && !Keyboard.IsKeyDown(Key.LeftShift))
+                {
+                    e.Handled = true;
+                    TryExecuteSelectedSuggestion();
+                    return;
+                }
             }
             else
             {
@@ -289,6 +418,75 @@ namespace AstraCosmeris_
                 e.Handled = true;
                 ExecuteCurrentInput();
             }
+        }
+
+        private void MoveSuggestionSelection(int delta)
+        {
+            if (LstSuggestions.Items.Count == 0) return;
+
+            int currentIndex = LstSuggestions.SelectedIndex < 0 ? 0 : LstSuggestions.SelectedIndex;
+            LstSuggestions.SelectedIndex = Math.Clamp(currentIndex + delta, 0, LstSuggestions.Items.Count - 1);
+            ScrollSelectedSuggestionIntoView();
+        }
+
+        private void ScrollSelectedSuggestionIntoView()
+        {
+            if (!_isSuggestionsOpen || LstSuggestions.SelectedItem == null) return;
+
+            Dispatcher.BeginInvoke(new Action(() =>
+            {
+                if (_isSuggestionsOpen && LstSuggestions.SelectedItem != null)
+                {
+                    LstSuggestions.ScrollIntoView(LstSuggestions.SelectedItem);
+                    MoveSuggestionBlobToSelection();
+                }
+            }), DispatcherPriority.Background);
+        }
+
+        private void MoveSuggestionBlobToSelection(bool instant = false)
+        {
+            if (!_isSuggestionsOpen || LstSuggestions.SelectedItem == null) return;
+
+            if (LstSuggestions.ItemContainerGenerator.ContainerFromItem(LstSuggestions.SelectedItem) is not ListBoxItem item)
+            {
+                Dispatcher.BeginInvoke(new Action(() => MoveSuggestionBlobToSelection(instant)), DispatcherPriority.Loaded);
+                return;
+            }
+
+            MoveSuggestionBlobToItem(item, instant);
+        }
+
+        private void MoveSuggestionBlobToItem(ListBoxItem item, bool instant = false)
+        {
+            if (SuggestionBlobTranslate == null || SuggestionsHost == null) return;
+
+            SuggestionsHost.UpdateLayout();
+            double targetY;
+            try
+            {
+                targetY = item.TranslatePoint(new System.Windows.Point(0, 0), SuggestionsHost).Y;
+            }
+            catch (InvalidOperationException)
+            {
+                return;
+            }
+
+            if (targetY < -item.ActualHeight || targetY > SuggestionsHost.ActualHeight)
+                return;
+
+            double height = Math.Max(42, item.ActualHeight);
+            double distance = Math.Abs(targetY - SuggestionBlobTranslate.Y);
+            int durationMs = instant ? 1 : (distance > height * 1.6 ? 135 : 185);
+
+            SuggestionBlob.Height = height;
+            SuggestionBlob.BeginAnimation(UIElement.OpacityProperty, new DoubleAnimation(0.96, TimeSpan.FromMilliseconds(instant ? 1 : 90))
+            {
+                EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseOut }
+            });
+            SuggestionBlobTranslate.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(targetY, TimeSpan.FromMilliseconds(durationMs))
+            {
+                EasingFunction = new SineEase { EasingMode = EasingMode.EaseOut }
+            });
         }
 
         private void InputBox_SelectionChanged(object sender, RoutedEventArgs e)
@@ -343,35 +541,45 @@ namespace AstraCosmeris_
         }
 
         private void Window_KeyDown(object sender, System.Windows.Input.KeyEventArgs e) { if (e.Key == System.Windows.Input.Key.Escape) this.Close(); }
-        private void LstSuggestions_MouseDoubleClick(object sender, System.Windows.Input.MouseButtonEventArgs e) => ExecuteCurrentInput();
+        private void LstSuggestions_SelectionChanged(object sender, SelectionChangedEventArgs e) => ScrollSelectedSuggestionIntoView();
+        private void LstSuggestions_MouseDoubleClick(object sender, System.Windows.Input.MouseButtonEventArgs e) => TryExecuteSelectedSuggestion();
+
+        private void LstSuggestions_PreviewMouseMove(object sender, System.Windows.Input.MouseEventArgs e)
+        {
+            if (FindAncestor<ListBoxItem>(e.OriginalSource as DependencyObject) is not ListBoxItem item)
+                return;
+
+            if (!Equals(LstSuggestions.SelectedItem, item.DataContext))
+                LstSuggestions.SelectedItem = item.DataContext;
+            else
+                MoveSuggestionBlobToItem(item);
+        }
+
+        private void LstSuggestions_PreviewMouseLeftButtonUp(object sender, System.Windows.Input.MouseButtonEventArgs e)
+        {
+            if (FindAncestor<ListBoxItem>(e.OriginalSource as DependencyObject) is not ListBoxItem item)
+                return;
+
+            LstSuggestions.SelectedItem = item.DataContext;
+            e.Handled = true;
+            TryExecuteSelectedSuggestion();
+        }
+
+        private static T? FindAncestor<T>(DependencyObject? source) where T : DependencyObject
+        {
+            while (source != null)
+            {
+                if (source is T typed) return typed;
+                source = VisualTreeHelper.GetParent(source);
+            }
+
+            return null;
+        }
 
         private void ExecuteCurrentInput()
         {
-            if (LstSuggestions.Visibility == Visibility.Visible && LstSuggestions.SelectedItem is PaletteItem selectedItem)
-            {
-                string cmd = selectedItem.ActionCommand;
-                if (cmd == "quick_task" || cmd == "quick_event")
-                {
-                    if (InputBox.Text.Trim().Length <= 6)
-                    {
-                        InputBox.Text = selectedItem.Title.Split('[')[0].Trim() + " ";
-                        InputBox.CaretIndex = InputBox.Text.Length;
-                        return;
-                    }
-                }
-                else if (cmd == "sys_find" || cmd == "sys_timer")
-                {
-                    InputBox.Text = selectedItem.Title.Split('[')[0].Trim() + " ";
-                    InputBox.CaretIndex = InputBox.Text.Length;
-                    return;
-                }
-                else
-                {
-                    HandleSystemAction(cmd, selectedItem.MetaData);
-                    this.Close();
-                    return;
-                }
-            }
+            if (TryExecuteSelectedSuggestion())
+                return;
 
             string rawText = InputBox.Text.Trim();
             if (string.IsNullOrEmpty(rawText)) return;
@@ -409,6 +617,41 @@ namespace AstraCosmeris_
             }
 
             ProcessAIChat(rawText);
+        }
+
+        private bool TryExecuteSelectedSuggestion()
+        {
+            if (!_isSuggestionsOpen || LstSuggestions.SelectedItem is not PaletteItem selectedItem)
+                return false;
+
+            string cmd = selectedItem.ActionCommand;
+            if (string.IsNullOrWhiteSpace(cmd))
+                return true;
+
+            if (cmd == "quick_task" || cmd == "quick_event")
+            {
+                if (InputBox.Text.Trim().Length <= 6)
+                {
+                    InsertSuggestionPrefix(selectedItem);
+                    return true;
+                }
+            }
+            else if (cmd == "sys_find" || cmd == "sys_timer")
+            {
+                InsertSuggestionPrefix(selectedItem);
+                return true;
+            }
+
+            HandleSystemAction(cmd, selectedItem.MetaData);
+            this.Close();
+            return true;
+        }
+
+        private void InsertSuggestionPrefix(PaletteItem selectedItem)
+        {
+            InputBox.Text = selectedItem.Title.Split('[')[0].Trim() + " ";
+            InputBox.CaretIndex = InputBox.Text.Length;
+            InputBox.Focus();
         }
 
         private void HandleSystemAction(string action, string metaData)
@@ -546,6 +789,10 @@ namespace AstraCosmeris_
                     }
                     break;
 
+                case "egg_bankai":
+                    PlayBankaiEasterEgg();
+                    break;
+
                 case "quick_floating_note":
                     var newNote = new AstraNote
                     {
@@ -563,9 +810,20 @@ namespace AstraCosmeris_
             }
         }
 
+        private void PlayBankaiEasterEgg()
+        {
+            parentPet.ChangeState(PetState.Happy);
+            var spin = new DoubleAnimation(parentPet.DragRotation.Angle + 720, TimeSpan.FromMilliseconds(850))
+            {
+                EasingFunction = new CubicEase { EasingMode = EasingMode.EaseInOut }
+            };
+            parentPet.DragRotation.BeginAnimation(RotateTransform.AngleProperty, spin);
+            new SpeechBubble("Bankai. Productivity pressure: released.", parentPet, 3500).Show();
+        }
+
         private bool ConfirmAction(string title, string message)
         {
-            return System.Windows.MessageBox.Show(this, message, title, MessageBoxButton.YesNo, MessageBoxImage.Warning) == MessageBoxResult.Yes;
+            return AstraDialogWindow.Confirm(title, message, "Làm nhé", "Thôi");
         }
 
         private static void StartSystemProcess(string fileName, params string[] arguments)
@@ -728,6 +986,14 @@ namespace AstraCosmeris_
         {
             parentPet.ChangeState(PetState.Happy);
             new SpeechBubble(text, parentPet, 3000).Show();
+        }
+
+        protected override void OnClosed(EventArgs e)
+        {
+            SmoothCaret.BeginAnimation(UIElement.OpacityProperty, null);
+            StopPaletteAnimations();
+            MemoryOptimizer.TrimSoon();
+            base.OnClosed(e);
         }
     }
 }

@@ -57,9 +57,8 @@ namespace AstraCosmeris_
         private void BtnStart_Click(object sender, RoutedEventArgs e)
         {
             string workText = workTime == -1 ? "1s" : $"{workTime}p";
-            var result = System.Windows.MessageBox.Show($"Cậu có chắc chắn muốn vào chế độ Pomodoro với {workText} làm việc và {breakTime}p nghỉ không?", "Xác nhận", MessageBoxButton.YesNo, MessageBoxImage.Question);
 
-            if (result == MessageBoxResult.Yes)
+            if (AstraDialogWindow.Confirm("Bắt đầu Pomodoro?", $"Vào chế độ Pomodoro với {workText} làm việc và {breakTime}p nghỉ nhé?", "Bắt đầu", "Khoan"))
             {
                 // KHÓA NÚT CHỐNG SPAM
                 BtnStart.IsEnabled = false;
@@ -91,7 +90,7 @@ namespace AstraCosmeris_
             parentMain.isFocusMode = true;
             parentMain.CloseAllChats();
             parentMain.CloseExclusiveWindow(); // Cửa sổ Setup trượt xuống đáy
-            parentMain.Hide(); // Ẩn Astra đi trong chế độ Focus theo code cũ
+            parentMain.Hide(); // Ẩn Astra trong chế độ Focus/Pomodoro theo thiết kế
 
             // Bắn 3 cửa sổ ra
             FocusAstraWindow focusAstra = new FocusAstraWindow(parentMain);

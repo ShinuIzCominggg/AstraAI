@@ -80,6 +80,7 @@ namespace AstraCosmeris_
             parentMain.isFocusMode = false;
             parentMain.isBigChatOpen = false;
             parentMain.Show();
+            parentMain.Topmost = true;
 
             checklist?.Close();
 

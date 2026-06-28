@@ -32,6 +32,16 @@ namespace AstraCosmeris_
         public int DurationSeconds { get; set; } = 5;
     }
 
+    public class SmolAstraConfig
+    {
+        public int PhysicsMode { get; set; } = 0;
+        public double Speed { get; set; } = 1.0;
+        public double Acceleration { get; set; } = 0.0;
+        public double MomentumBoost { get; set; } = 0.0;
+        public double BoostDurationSeconds { get; set; } = 3.0;
+        public double Size { get; set; } = 120.0;
+    }
+
     public class AstraDatabase
     {
         public ObservableCollection<Dictionary<string, string>> History { get; set; } = new();
@@ -55,6 +65,7 @@ namespace AstraCosmeris_
         public string LastOpenedDate { get; set; } = "";
 
         public NotificationConfig NotiConfig { get; set; } = new NotificationConfig();
+        public SmolAstraConfig SmolConfig { get; set; } = new SmolAstraConfig();
     }
 
     public static class DataManager
@@ -117,12 +128,19 @@ namespace AstraCosmeris_
                 try
                 {
                     Data = JsonSerializer.Deserialize<AstraDatabase>(json) ?? new AstraDatabase();
+                    NormalizeData();
                     needsSave = HydrateApiKey(json) || loadedLegacyFile;
                 }
                 catch { Data = new AstraDatabase(); }
             }
+            else
+            {
+                NormalizeData();
+            }
 
             if (ImportLegacyTasks()) needsSave = true;
+            if (ImportLegacySmolSettings()) needsSave = true;
+            NormalizeData();
             if (needsSave && HasSavedDatabase) SaveData();
         }
 
@@ -133,6 +151,7 @@ namespace AstraCosmeris_
                 try
                 {
                     EnsureDataDirectory();
+                    NormalizeData();
                     while (Data.History.Count > 10) Data.History.RemoveAt(0);
 
                     Data.ProtectedApiKey = SecretProtector.Protect(Data.ApiKey);
@@ -209,6 +228,53 @@ namespace AstraCosmeris_
             }
 
             return false;
+        }
+
+        private static bool ImportLegacySmolSettings()
+        {
+            bool changed = false;
+
+            if (Data.Facts.TryGetValue("__PhysicsMode", out string? legacyMode) && int.TryParse(legacyMode, out int physicsMode))
+            {
+                Data.SmolConfig.PhysicsMode = Math.Clamp(physicsMode, 0, 2);
+                changed = true;
+            }
+
+            Data.SmolConfig.Speed = Math.Clamp(Data.SmolConfig.Speed, 0.2, 3.0);
+            Data.SmolConfig.Acceleration = Math.Clamp(Data.SmolConfig.Acceleration, 0.0, 2.0);
+            Data.SmolConfig.MomentumBoost = Math.Clamp(Data.SmolConfig.MomentumBoost, 0.0, 2.0);
+            Data.SmolConfig.BoostDurationSeconds = Math.Clamp(Data.SmolConfig.BoostDurationSeconds, 0.0, 12.0);
+            Data.SmolConfig.Size = Math.Clamp(Data.SmolConfig.Size, 72.0, 220.0);
+
+            return changed;
+        }
+
+        public static void NormalizeData()
+        {
+            Data ??= new AstraDatabase();
+            Data.History ??= new ObservableCollection<Dictionary<string, string>>();
+            Data.Facts ??= new Dictionary<string, string>();
+            Data.ProtectedApiKey ??= "";
+            Data.ApiKey ??= "";
+            Data.ApiProvider = string.IsNullOrWhiteSpace(Data.ApiProvider) ? "Groq" : Data.ApiProvider;
+            Data.ApiModel ??= "";
+            Data.SelectedPersona = string.IsNullOrWhiteSpace(Data.SelectedPersona) ? "Dịu dàng" : Data.SelectedPersona;
+            Data.SystemPrompt ??= "";
+            Data.CurrentOutfit = string.IsNullOrWhiteSpace(Data.CurrentOutfit) ? "Default" : Data.CurrentOutfit;
+            Data.Tasks ??= new Dictionary<string, string>();
+            Data.Events ??= new List<AstraEvent>();
+            Data.Stats ??= new Dictionary<string, DailyStat>();
+            Data.LastOpenedDate ??= "";
+            Data.NotiConfig ??= new NotificationConfig();
+            Data.SmolConfig ??= new SmolAstraConfig();
+
+            Data.NotiConfig.DurationSeconds = Math.Clamp(Data.NotiConfig.DurationSeconds, 1, 60);
+            Data.SmolConfig.PhysicsMode = Math.Clamp(Data.SmolConfig.PhysicsMode, 0, 2);
+            Data.SmolConfig.Speed = Math.Clamp(Data.SmolConfig.Speed, 0.2, 3.0);
+            Data.SmolConfig.Acceleration = Math.Clamp(Data.SmolConfig.Acceleration, 0.0, 2.0);
+            Data.SmolConfig.MomentumBoost = Math.Clamp(Data.SmolConfig.MomentumBoost, 0.0, 2.0);
+            Data.SmolConfig.BoostDurationSeconds = Math.Clamp(Data.SmolConfig.BoostDurationSeconds, 0.0, 12.0);
+            Data.SmolConfig.Size = Math.Clamp(Data.SmolConfig.Size, 72.0, 220.0);
         }
 
         private static void EnsureDataDirectory()

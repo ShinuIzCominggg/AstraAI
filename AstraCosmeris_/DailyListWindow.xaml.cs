@@ -14,6 +14,7 @@ namespace AstraCosmeris_
         public DailyListWindow(DateTime date)
         {
             InitializeComponent();
+            AstraWindowTransitions.EnableSoftClose(this);
             currentDate = date;
             TxtTitle.Text = $"📅 Ngày {date:dd/MM/yyyy}";
             LoadData();
@@ -73,9 +74,7 @@ namespace AstraCosmeris_
         {
             if ((sender as FrameworkElement)?.DataContext is AstraEvent ev)
             {
-                var result = System.Windows.MessageBox.Show($"Cậu có chắc chắn muốn xóa sự kiện '{ev.Title}' không? Tính năng lặp lại cũng sẽ bị hủy bỏ vĩnh viễn đó!",
-                                             "Xác nhận xóa", MessageBoxButton.YesNo, MessageBoxImage.Warning);
-                if (result == MessageBoxResult.Yes)
+                if (AstraDialogWindow.Confirm("Xóa sự kiện?", $"Xóa '{ev.Title}' khỏi lịch? Nếu đây là sự kiện lặp, chuỗi lặp cũng sẽ biến mất.", "Xóa", "Giữ lại"))
                 {
                     // Trảm!
                     DataManager.Data.Events.Remove(ev);
