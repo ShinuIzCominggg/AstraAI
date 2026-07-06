@@ -12,6 +12,12 @@ namespace AstraCosmeris_
     {
         private static readonly HttpClient _httpClient = new HttpClient { Timeout = TimeSpan.FromSeconds(45) };
 
+        public static bool CanUseCloudBrain()
+        {
+            var data = DataManager.Data;
+            return data.ApiProvider == "Ollama" || !string.IsNullOrWhiteSpace(data.ApiKey);
+        }
+
         public static async Task<string> ThinkAndReply()
         {
             var data = DataManager.Data;
@@ -22,7 +28,8 @@ namespace AstraCosmeris_
             string targetModel = string.IsNullOrWhiteSpace(data.ApiModel) ? "llama-3.1-8b-instant" : data.ApiModel;
 
             string factsJson = JsonSerializer.Serialize(data.Facts);
-            string systemContext = $"{data.SystemPrompt}\n\n[USER FACTS/MEMORY]: {factsJson}";
+            string systemContext = $"{data.SystemPrompt}\n\n{AstraLocalAgent.BuildToolSystemPrompt()}\n\n[USER FACTS/MEMORY]: {factsJson}";
+            var modelHistory = DataManager.GetModelHistory(24);
 
             if (string.IsNullOrEmpty(apiKey) && provider != "Ollama") return "Cậu chưa nhập API Key trong phần Cài đặt kìa!";
 
@@ -40,7 +47,7 @@ namespace AstraCosmeris_
                     };
 
                     var messagesList = new List<object> { new { role = "system", content = systemContext } };
-                    foreach (var msg in data.History) messagesList.Add(new { role = msg["role"], content = msg["content"] });
+                    foreach (var msg in modelHistory) messagesList.Add(new { role = msg["role"], content = msg["content"] });
 
                     var requestData = new { model = targetModel, messages = messagesList };
                     var content = new StringContent(JsonSerializer.Serialize(requestData), Encoding.UTF8, "application/json");
@@ -65,7 +72,7 @@ namespace AstraCosmeris_
                         new { role = "model", parts = new[] { new { text = "Vâng, tớ đã hiểu hoàn toàn thông tin hiện tại của cậu!" } } }
                     };
 
-                    foreach (var msg in data.History)
+                    foreach (var msg in modelHistory)
                     {
                         string role = msg["role"] == "user" ? "user" : "model";
                         contentsList.Add(new { role = role, parts = new[] { new { text = msg["content"] } } });
@@ -86,7 +93,7 @@ namespace AstraCosmeris_
                 {
                     string apiUrl = "https://api.anthropic.com/v1/messages";
                     var messagesList = new List<object>();
-                    foreach (var msg in data.History) messagesList.Add(new { role = msg["role"], content = msg["content"] });
+                    foreach (var msg in modelHistory) messagesList.Add(new { role = msg["role"], content = msg["content"] });
 
                     var requestData = new { model = targetModel, max_tokens = 1024, system = systemContext, messages = messagesList };
                     var content = new StringContent(JsonSerializer.Serialize(requestData), Encoding.UTF8, "application/json");
@@ -106,7 +113,7 @@ namespace AstraCosmeris_
                 {
                     string apiUrl = "http://localhost:11434/api/chat";
                     var messagesList = new List<object> { new { role = "system", content = systemContext } };
-                    foreach (var msg in data.History) messagesList.Add(new { role = msg["role"], content = msg["content"] });
+                    foreach (var msg in modelHistory) messagesList.Add(new { role = msg["role"], content = msg["content"] });
 
                     var requestData = new { model = targetModel, messages = messagesList, stream = false };
                     var content = new StringContent(JsonSerializer.Serialize(requestData), Encoding.UTF8, "application/json");

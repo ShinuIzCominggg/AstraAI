@@ -22,6 +22,7 @@ namespace AstraCosmeris_
         public int DashboardOpens { get; set; } = 0;
         public int NotesCreated { get; set; } = 0;
         public int PomodorosCompleted { get; set; } = 0;
+        public int PomodorosStarted { get; set; } = 0;
         public double ScreenTimeMinutes { get; set; } = 0;
         public int TasksCompleted { get; set; } = 0;
     }
@@ -30,6 +31,107 @@ namespace AstraCosmeris_
     {
         public bool EnableSound { get; set; } = true;
         public int DurationSeconds { get; set; } = 5;
+    }
+
+    public class AgentConfig
+    {
+        public bool SpawnTomatoForChatTimers { get; set; } = true;
+        public bool AllowFileRead { get; set; } = true;
+        public bool AllowFileWrite { get; set; } = true;
+        public bool AskBeforeFileWrite { get; set; } = true;
+        public bool CreateFileBackups { get; set; } = true;
+        public bool AllowCommandRun { get; set; } = true;
+        public bool AskBeforeCommands { get; set; } = true;
+        public bool AskBeforeProjectBuild { get; set; } = true;
+        public bool EnableScheduledNotifications { get; set; } = true;
+        public int ReminderLeadMinutes { get; set; } = 15;
+        public bool AllowExternalServiceFallback { get; set; } = false;
+        public string BigChatBackgroundPath { get; set; } = "";
+        public bool BigChatBackgroundAppliesToBothSides { get; set; } = false;
+    }
+
+    public class AstraChatMessage
+    {
+        public string Id { get; set; } = Guid.NewGuid().ToString();
+        public string Role { get; set; } = "assistant";
+        public string Content { get; set; } = "";
+        public DateTime CreatedAt { get; set; } = DateTime.Now;
+        public string Source { get; set; } = "chat";
+    }
+
+    public class AstraChatThread
+    {
+        public string Id { get; set; } = Guid.NewGuid().ToString();
+        public string Title { get; set; } = "Astra Chat";
+        public DateTime CreatedAt { get; set; } = DateTime.Now;
+        public DateTime UpdatedAt { get; set; } = DateTime.Now;
+        public List<AstraChatMessage> Messages { get; set; } = new();
+    }
+
+    public class AstraUserProfile
+    {
+        public string Id { get; set; } = Guid.NewGuid().ToString();
+        public string DisplayName { get; set; } = "User";
+        public DateTime CreatedAt { get; set; } = DateTime.Now;
+        public DateTime LastActiveAt { get; set; } = DateTime.Now;
+    }
+
+    public class AgentJobRecord
+    {
+        public string Id { get; set; } = Guid.NewGuid().ToString();
+        public string Type { get; set; } = "";
+        public string Summary { get; set; } = "";
+        public string Status { get; set; } = "";
+        public string Target { get; set; } = "";
+        public string Details { get; set; } = "";
+        public DateTime RequestedAt { get; set; } = DateTime.Now;
+        public DateTime? CompletedAt { get; set; }
+    }
+
+    public class FileEditSnapshot
+    {
+        public string Id { get; set; } = Guid.NewGuid().ToString();
+        public string OriginalPath { get; set; } = "";
+        public string BackupPath { get; set; } = "";
+        public string Action { get; set; } = "";
+        public DateTime CreatedAt { get; set; } = DateTime.Now;
+    }
+
+    public class PomodoroSession
+    {
+        public string Id { get; set; } = Guid.NewGuid().ToString();
+        public string Title { get; set; } = "Pomodoro";
+        public string Source { get; set; } = "manual";
+        public int PlannedMinutes { get; set; } = 25;
+        public DateTime StartedAt { get; set; } = DateTime.Now;
+        public DateTime? EndedAt { get; set; }
+        public bool Completed { get; set; }
+    }
+
+    public class FocusPlan
+    {
+        public DateTime GeneratedAt { get; set; } = DateTime.MinValue;
+        public string Summary { get; set; } = "";
+        public int PreferredStartHour { get; set; } = 20;
+        public int PreferredEndHour { get; set; } = 22;
+        public int SuggestedWorkMinutes { get; set; } = 25;
+        public int SuggestedBreakMinutes { get; set; } = 5;
+        public List<string> WeekdayHints { get; set; } = new();
+    }
+
+    public class AstraScheduledNotification
+    {
+        public string Id { get; set; } = Guid.NewGuid().ToString();
+        public string Title { get; set; } = "";
+        public string Message { get; set; } = "";
+        public string Source { get; set; } = "";
+        public string SchedulerTaskName { get; set; } = "";
+        public DateTime DueAt { get; set; }
+        public DateTime NotifyAt { get; set; }
+        public DateTime CreatedAt { get; set; } = DateTime.Now;
+        public DateTime? ShownAt { get; set; }
+        public string Status { get; set; } = "pending";
+        public string Details { get; set; } = "";
     }
 
     public class SmolAstraConfig
@@ -59,12 +161,22 @@ namespace AstraCosmeris_
 
         public string CurrentOutfit { get; set; } = "Default";
 
+        public string CurrentUserId { get; set; } = "";
+        public string CurrentChatThreadId { get; set; } = "";
+        public List<AstraUserProfile> UserProfiles { get; set; } = new();
+        public List<AstraChatThread> ChatThreads { get; set; } = new();
         public Dictionary<string, string> Tasks { get; set; } = new();
         public List<AstraEvent> Events { get; set; } = new();
         public Dictionary<string, DailyStat> Stats { get; set; } = new();
+        public List<AgentJobRecord> AgentJobs { get; set; } = new();
+        public List<FileEditSnapshot> FileEditSnapshots { get; set; } = new();
+        public List<PomodoroSession> PomodoroSessions { get; set; } = new();
+        public List<AstraScheduledNotification> ScheduledNotifications { get; set; } = new();
+        public FocusPlan FocusPlan { get; set; } = new FocusPlan();
         public string LastOpenedDate { get; set; } = "";
 
         public NotificationConfig NotiConfig { get; set; } = new NotificationConfig();
+        public AgentConfig AgentConfig { get; set; } = new AgentConfig();
         public SmolAstraConfig SmolConfig { get; set; } = new SmolAstraConfig();
     }
 
@@ -152,7 +264,7 @@ namespace AstraCosmeris_
                 {
                     EnsureDataDirectory();
                     NormalizeData();
-                    while (Data.History.Count > 10) Data.History.RemoveAt(0);
+                    TrimRuntimeData();
 
                     Data.ProtectedApiKey = SecretProtector.Protect(Data.ApiKey);
 
@@ -169,6 +281,246 @@ namespace AstraCosmeris_
         {
             Data.Facts[key] = value;
             SaveData();
+        }
+
+        public static void AddChatMessage(string role, string content, string source = "chat", bool save = true)
+        {
+            NormalizeData();
+            AstraChatThread thread = EnsureCurrentChatThread();
+
+            var message = new AstraChatMessage
+            {
+                Role = string.IsNullOrWhiteSpace(role) ? "assistant" : role,
+                Content = content ?? "",
+                Source = string.IsNullOrWhiteSpace(source) ? "chat" : source,
+                CreatedAt = DateTime.Now
+            };
+
+            thread.Messages.Add(message);
+            thread.UpdatedAt = message.CreatedAt;
+            if (thread.Messages.Count == 1 || thread.Title == "Astra Chat")
+                thread.Title = BuildThreadTitle(message.Content);
+
+            Data.History.Add(new Dictionary<string, string>
+            {
+                { "role", message.Role },
+                { "content", message.Content }
+            });
+
+            while (thread.Messages.Count > 1000)
+                thread.Messages.RemoveAt(0);
+
+            while (Data.History.Count > 160)
+                Data.History.RemoveAt(0);
+
+            if (save) SaveData();
+        }
+
+        public static AstraChatThread CreateChatThread(string title = "Astra Chat")
+        {
+            NormalizeData();
+            var thread = new AstraChatThread
+            {
+                Title = string.IsNullOrWhiteSpace(title) ? "Astra Chat" : title.Trim(),
+                CreatedAt = DateTime.Now,
+                UpdatedAt = DateTime.Now
+            };
+
+            Data.ChatThreads.Add(thread);
+            Data.CurrentChatThreadId = thread.Id;
+            RebuildHistoryFromCurrentThread();
+            SaveData();
+            return thread;
+        }
+
+        public static bool SwitchChatThread(string threadId)
+        {
+            NormalizeData();
+            AstraChatThread? thread = Data.ChatThreads.FirstOrDefault(t => t.Id.Equals(threadId, StringComparison.OrdinalIgnoreCase));
+            if (thread == null) return false;
+
+            Data.CurrentChatThreadId = thread.Id;
+            thread.UpdatedAt = DateTime.Now;
+            RebuildHistoryFromCurrentThread();
+            SaveData();
+            return true;
+        }
+
+        public static AstraChatThread GetCurrentChatThread()
+        {
+            NormalizeData();
+            return EnsureCurrentChatThread();
+        }
+
+        public static void RebuildHistoryFromCurrentThread()
+        {
+            AstraChatThread thread = EnsureCurrentChatThread();
+            Data.History.Clear();
+            foreach (AstraChatMessage message in thread.Messages.TakeLast(160))
+            {
+                Data.History.Add(new Dictionary<string, string>
+                {
+                    { "role", string.IsNullOrWhiteSpace(message.Role) ? "assistant" : message.Role },
+                    { "content", message.Content ?? "" }
+                });
+            }
+        }
+
+        public static IEnumerable<Dictionary<string, string>> GetModelHistory(int count)
+        {
+            NormalizeData();
+            return Data.History.TakeLast(Math.Max(1, count)).ToList();
+        }
+
+        public static List<AstraChatMessage> SearchChatMessages(string query, int limit = 12)
+        {
+            NormalizeData();
+            if (string.IsNullOrWhiteSpace(query)) return new List<AstraChatMessage>();
+
+            return Data.ChatThreads
+                .SelectMany(t => t.Messages.Select(m => new { Thread = t, Message = m }))
+                .Where(x => x.Message.Content.Contains(query, StringComparison.OrdinalIgnoreCase))
+                .OrderByDescending(x => x.Message.CreatedAt)
+                .Take(Math.Clamp(limit, 1, 50))
+                .Select(x => new AstraChatMessage
+                {
+                    Id = x.Message.Id,
+                    Role = x.Message.Role,
+                    Content = $"[{x.Thread.Title}] {x.Message.Content}",
+                    Source = x.Message.Source,
+                    CreatedAt = x.Message.CreatedAt
+                })
+                .ToList();
+        }
+
+        public static AgentJobRecord AddAgentJob(string type, string summary, string status, string target = "", string details = "")
+        {
+            NormalizeData();
+            var record = new AgentJobRecord
+            {
+                Type = type,
+                Summary = summary,
+                Status = status,
+                Target = target,
+                Details = details,
+                RequestedAt = DateTime.Now,
+                CompletedAt = status.Equals("completed", StringComparison.OrdinalIgnoreCase) ||
+                              status.Equals("failed", StringComparison.OrdinalIgnoreCase) ||
+                              status.Equals("blocked", StringComparison.OrdinalIgnoreCase)
+                    ? DateTime.Now
+                    : null
+            };
+
+            Data.AgentJobs.Add(record);
+            SaveData();
+            return record;
+        }
+
+        public static string CreateFileBackup(string originalPath, string action)
+        {
+            NormalizeData();
+            if (!File.Exists(originalPath)) return "";
+
+            string backupRoot = Path.Combine(AppDataDirectory, "agent_backups");
+            Directory.CreateDirectory(backupRoot);
+
+            string safeName = string.Join("_", Path.GetFileName(originalPath).Split(Path.GetInvalidFileNameChars(), StringSplitOptions.RemoveEmptyEntries));
+            string backupPath = Path.Combine(backupRoot, $"{DateTime.Now:yyyyMMdd_HHmmss_fff}_{safeName}");
+            File.Copy(originalPath, backupPath, overwrite: false);
+
+            Data.FileEditSnapshots.Add(new FileEditSnapshot
+            {
+                OriginalPath = originalPath,
+                BackupPath = backupPath,
+                Action = action,
+                CreatedAt = DateTime.Now
+            });
+
+            SaveData();
+            return backupPath;
+        }
+
+        public static string StartPomodoroSession(string title, int plannedMinutes, string source)
+        {
+            NormalizeData();
+            var session = new PomodoroSession
+            {
+                Title = string.IsNullOrWhiteSpace(title) ? "Pomodoro" : title.Trim(),
+                PlannedMinutes = Math.Clamp(plannedMinutes, 1, 240),
+                Source = string.IsNullOrWhiteSpace(source) ? "manual" : source,
+                StartedAt = DateTime.Now
+            };
+
+            Data.PomodoroSessions.Add(session);
+
+            string today = DateTime.Now.ToString("yyyy-MM-dd");
+            if (!Data.Stats.ContainsKey(today)) Data.Stats[today] = new DailyStat();
+            Data.Stats[today].PomodorosStarted++;
+
+            SaveData();
+            return session.Id;
+        }
+
+        public static void CompletePomodoroSession(string sessionId)
+        {
+            NormalizeData();
+            PomodoroSession? session = Data.PomodoroSessions.FirstOrDefault(s => s.Id == sessionId);
+            if (session == null) return;
+
+            session.Completed = true;
+            session.EndedAt = DateTime.Now;
+            SaveData();
+        }
+
+        public static FocusPlan BuildFocusPlanFromUsage()
+        {
+            NormalizeData();
+            var completed = Data.PomodoroSessions.Where(s => s.Completed || s.EndedAt.HasValue).ToList();
+            var started = Data.PomodoroSessions.ToList();
+            var source = completed.Count > 0 ? completed : started;
+
+            int preferredHour = 20;
+            if (source.Count > 0)
+            {
+                preferredHour = source
+                    .GroupBy(s => s.StartedAt.Hour)
+                    .OrderByDescending(g => g.Count())
+                    .ThenBy(g => g.Key)
+                    .First()
+                    .Key;
+            }
+
+            int preferredEnd = Math.Min(23, preferredHour + 2);
+            int workMinutes = 25;
+            if (source.Count > 0)
+            {
+                double avg = source.Average(s => Math.Clamp(s.PlannedMinutes, 1, 240));
+                workMinutes = avg < 20 ? 15 : avg > 45 ? 45 : 25;
+            }
+
+            var weekdayHints = source
+                .GroupBy(s => s.StartedAt.DayOfWeek)
+                .OrderByDescending(g => g.Count())
+                .Take(3)
+                .Select(g => $"{g.Key}: {g.Count()} phiên")
+                .ToList();
+
+            var plan = new FocusPlan
+            {
+                GeneratedAt = DateTime.Now,
+                PreferredStartHour = preferredHour,
+                PreferredEndHour = preferredEnd,
+                SuggestedWorkMinutes = workMinutes,
+                SuggestedBreakMinutes = workMinutes >= 45 ? 10 : 5,
+                WeekdayHints = weekdayHints,
+                Summary = source.Count == 0
+                    ? "Chưa có dữ liệu Pomodoro. Astra sẽ bắt đầu bằng kế hoạch 25/5 nhẹ nhàng rồi tự điều chỉnh sau vài phiên."
+                    : $"Astra tìm thấy {source.Count} phiên tập trung. Khung giờ tốt nhất đang nghiêng về khoảng {preferredHour:00}:00."
+            };
+
+            Data.FocusPlan = plan;
+            SaveData();
+            return plan;
         }
 
         public static void TrackDashboardOpen()
@@ -261,20 +613,118 @@ namespace AstraCosmeris_
             Data.SelectedPersona = string.IsNullOrWhiteSpace(Data.SelectedPersona) ? "Dịu dàng" : Data.SelectedPersona;
             Data.SystemPrompt ??= "";
             Data.CurrentOutfit = string.IsNullOrWhiteSpace(Data.CurrentOutfit) ? "Default" : Data.CurrentOutfit;
+            Data.UserProfiles ??= new List<AstraUserProfile>();
+            Data.ChatThreads ??= new List<AstraChatThread>();
+            Data.CurrentUserId ??= "";
+            Data.CurrentChatThreadId ??= "";
             Data.Tasks ??= new Dictionary<string, string>();
             Data.Events ??= new List<AstraEvent>();
             Data.Stats ??= new Dictionary<string, DailyStat>();
+            Data.AgentJobs ??= new List<AgentJobRecord>();
+            Data.FileEditSnapshots ??= new List<FileEditSnapshot>();
+            Data.PomodoroSessions ??= new List<PomodoroSession>();
+            Data.ScheduledNotifications ??= new List<AstraScheduledNotification>();
+            Data.FocusPlan ??= new FocusPlan();
             Data.LastOpenedDate ??= "";
             Data.NotiConfig ??= new NotificationConfig();
+            Data.AgentConfig ??= new AgentConfig();
             Data.SmolConfig ??= new SmolAstraConfig();
 
             Data.NotiConfig.DurationSeconds = Math.Clamp(Data.NotiConfig.DurationSeconds, 1, 60);
+            Data.AgentConfig.ReminderLeadMinutes = Math.Clamp(Data.AgentConfig.ReminderLeadMinutes, 0, 1440);
+            Data.AgentConfig.BigChatBackgroundPath ??= "";
             Data.SmolConfig.PhysicsMode = Math.Clamp(Data.SmolConfig.PhysicsMode, 0, 2);
             Data.SmolConfig.Speed = Math.Clamp(Data.SmolConfig.Speed, 0.2, 3.0);
             Data.SmolConfig.Acceleration = Math.Clamp(Data.SmolConfig.Acceleration, 0.0, 2.0);
             Data.SmolConfig.MomentumBoost = Math.Clamp(Data.SmolConfig.MomentumBoost, 0.0, 2.0);
             Data.SmolConfig.BoostDurationSeconds = Math.Clamp(Data.SmolConfig.BoostDurationSeconds, 0.0, 12.0);
             Data.SmolConfig.Size = Math.Clamp(Data.SmolConfig.Size, 72.0, 220.0);
+
+            if (Data.UserProfiles.Count == 0)
+            {
+                var user = new AstraUserProfile();
+                Data.UserProfiles.Add(user);
+                Data.CurrentUserId = user.Id;
+            }
+            else if (string.IsNullOrWhiteSpace(Data.CurrentUserId) || !Data.UserProfiles.Any(u => u.Id == Data.CurrentUserId))
+            {
+                Data.CurrentUserId = Data.UserProfiles[0].Id;
+            }
+
+            foreach (AstraChatThread thread in Data.ChatThreads)
+            {
+                thread.Messages ??= new List<AstraChatMessage>();
+                thread.Title = string.IsNullOrWhiteSpace(thread.Title) ? "Astra Chat" : thread.Title;
+            }
+
+            if (Data.ChatThreads.Count == 0)
+            {
+                var thread = new AstraChatThread();
+                foreach (var message in Data.History)
+                {
+                    if (!message.TryGetValue("content", out string? content)) continue;
+                    message.TryGetValue("role", out string? role);
+                    thread.Messages.Add(new AstraChatMessage
+                    {
+                        Role = string.IsNullOrWhiteSpace(role) ? "assistant" : role!,
+                        Content = content ?? "",
+                        CreatedAt = DateTime.Now,
+                        Source = "legacy"
+                    });
+                }
+
+                if (thread.Messages.Count > 0)
+                    thread.Title = BuildThreadTitle(thread.Messages.FirstOrDefault(m => m.Role == "user")?.Content ?? thread.Messages[0].Content);
+
+                Data.ChatThreads.Add(thread);
+                Data.CurrentChatThreadId = thread.Id;
+            }
+            else if (string.IsNullOrWhiteSpace(Data.CurrentChatThreadId) || !Data.ChatThreads.Any(t => t.Id == Data.CurrentChatThreadId))
+            {
+                Data.CurrentChatThreadId = Data.ChatThreads.OrderByDescending(t => t.UpdatedAt).First().Id;
+            }
+        }
+
+        private static AstraChatThread EnsureCurrentChatThread()
+        {
+            if (Data.ChatThreads.Count == 0)
+            {
+                var thread = new AstraChatThread();
+                Data.ChatThreads.Add(thread);
+                Data.CurrentChatThreadId = thread.Id;
+                return thread;
+            }
+
+            AstraChatThread? current = Data.ChatThreads.FirstOrDefault(t => t.Id == Data.CurrentChatThreadId);
+            if (current != null) return current;
+
+            current = Data.ChatThreads.OrderByDescending(t => t.UpdatedAt).First();
+            Data.CurrentChatThreadId = current.Id;
+            return current;
+        }
+
+        private static string BuildThreadTitle(string content)
+        {
+            string title = string.Join(" ", (content ?? "").Split(new[] { '\r', '\n', '\t', ' ' }, StringSplitOptions.RemoveEmptyEntries));
+            if (string.IsNullOrWhiteSpace(title)) return "Astra Chat";
+            return title.Length > 46 ? title[..46] + "..." : title;
+        }
+
+        private static void TrimRuntimeData()
+        {
+            while (Data.History.Count > 160) Data.History.RemoveAt(0);
+
+            foreach (AstraChatThread thread in Data.ChatThreads)
+            {
+                thread.Messages ??= new List<AstraChatMessage>();
+                while (thread.Messages.Count > 1000)
+                    thread.Messages.RemoveAt(0);
+            }
+
+            Data.AgentJobs = Data.AgentJobs.OrderByDescending(j => j.RequestedAt).Take(250).OrderBy(j => j.RequestedAt).ToList();
+            Data.FileEditSnapshots = Data.FileEditSnapshots.OrderByDescending(s => s.CreatedAt).Take(200).OrderBy(s => s.CreatedAt).ToList();
+            Data.PomodoroSessions = Data.PomodoroSessions.OrderByDescending(s => s.StartedAt).Take(500).OrderBy(s => s.StartedAt).ToList();
+            Data.ScheduledNotifications = Data.ScheduledNotifications.OrderByDescending(n => n.CreatedAt).Take(500).OrderBy(n => n.CreatedAt).ToList();
         }
 
         private static void EnsureDataDirectory()

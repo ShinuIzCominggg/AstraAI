@@ -56,6 +56,7 @@
                     <TextBlock Text="Astra Settings" FontSize="22" FontWeight="Black" Foreground="#FDF8E2" Margin="20,0,0,30"/>
                     <Button x:Name="BtnTabApi" Content="🌐 Kết nối AI" Style="{StaticResource SidebarBtn}" Click="MenuBtn_Click"/>
                     <Button x:Name="BtnTabPersona" Content="🎭 Tính cách" Style="{StaticResource SidebarBtn}" Click="MenuBtn_Click"/>
+                    <Button x:Name="BtnTabAgent" Content="🤖 Agent" Style="{StaticResource SidebarBtn}" Click="MenuBtn_Click"/>
                     <Button x:Name="BtnTabMemory" Content="🧠 Trí nhớ" Style="{StaticResource SidebarBtn}" Click="MenuBtn_Click"/>
                     <Button x:Name="BtnTabNoti" Content="🔔 Thông báo" Style="{StaticResource SidebarBtn}" Click="MenuBtn_Click"/>
                     <Button x:Name="BtnTabSmol" Content="🤏 Smol Astra" Style="{StaticResource SidebarBtn}" Click="MenuBtn_Click"/>
@@ -91,20 +92,30 @@
                 <StackPanel x:Name="TabPersona" Visibility="Collapsed" Margin="0,40,0,0">
                     <TextBlock Text="Giọng nói của Astra" FontSize="24" FontWeight="Bold" Foreground="#2F3273" Margin="0,0,0,20"/>
 
-                    <StackPanel Orientation="Horizontal" Margin="0,0,0,15">
-                        <RadioButton x:Name="RadPresetPersona" Content="Dùng mẫu có sẵn" FontSize="16" FontWeight="Bold" Foreground="#2F3273" Margin="0,0,20,0" Checked="PersonaToggle_Checked"/>
-                        <RadioButton x:Name="RadCustomPersona" Content="Tự định nghĩa" FontSize="16" FontWeight="Bold" Foreground="#2F3273" Checked="PersonaToggle_Checked"/>
-                    </StackPanel>
-
-                    <ComboBox x:Name="CboPersona" FontSize="16" Padding="10" SelectionChanged="CboPersona_SelectionChanged" Margin="0,0,0,10">
-                        <ComboBoxItem Content="🌸 Dịu dàng, nhút nhát (Mặc định)"/>
-                        <ComboBoxItem Content="🔥 Nghiêm khắc, kỷ luật"/>
-                        <ComboBoxItem Content="💼 Nữ Chủ Tịch (Lạnh lùng)"/>
-                        <ComboBoxItem Content="🤪 Hài hước, Gen Z"/>
+                    <TextBlock Text="Tính cách có sẵn:" FontWeight="Bold" Margin="0,0,0,6"/>
+                    <ComboBox x:Name="CboPersona" FontSize="16" Padding="10" SelectionChanged="CboPersona_SelectionChanged" Margin="0,0,0,14">
+                        <ComboBoxItem Content="Custom"/>
+                        <ComboBoxItem Content="Kind, Friendly"/>
+                        <ComboBoxItem Content="Strict, Disciplined"/>
+                        <ComboBoxItem Content="Funny (như bạn thân)"/>
+                        <ComboBoxItem Content="Cringe"/>
+                        <ComboBoxItem Content="Cold"/>
+                        <ComboBoxItem Content="Tổng tài lạnh lùng mà quan tâm"/>
+                        <ComboBoxItem>
+                            <TextBlock>
+                                <Run Text="Tsundere" TextDecorations="Strikethrough"/>
+                            </TextBlock>
+                        </ComboBoxItem>
+                        <ComboBoxItem Content="Yandere"/>
+                        <ComboBoxItem Content="🤓 Nerd"/>
                     </ComboBox>
-                    <TextBlock x:Name="TxtPersonaDesc" Text="..." TextWrapping="Wrap" Margin="0,0,0,15" FontSize="14" Foreground="#566085" LineHeight="22"/>
 
-                    <TextBox x:Name="TxtCustomPersona" Visibility="Collapsed" Height="120" TextWrapping="Wrap" AcceptsReturn="True" FontSize="14" Padding="10" Margin="0,0,0,15" Background="#FFFDF4" BorderBrush="#2F3273" Text="Nhập System Prompt của cậu vào đây..."/>
+                    <TextBlock Text="System prompt hiện tại:" FontWeight="Bold" Margin="0,0,0,6"/>
+                    <TextBox x:Name="TxtCustomPersona" Height="300" TextWrapping="Wrap" AcceptsReturn="True"
+                             VerticalScrollBarVisibility="Auto" FontSize="14" Padding="10"
+                             Margin="0,0,0,15" Background="#FFFDF4" BorderBrush="#2F3273"
+                             TextChanged="TxtCustomPersona_TextChanged"
+                             Text="Nhập System Prompt của cậu vào đây..."/>
                 </StackPanel>
 
                 <StackPanel x:Name="TabMemory" Visibility="Collapsed" Margin="0,40,0,0">
@@ -133,6 +144,28 @@
                     <TextBox x:Name="TxtDuration" FontSize="15" Padding="8" Width="100" HorizontalAlignment="Left" Margin="0,0,0,15"/>
                     <Button Content="Test Thông Báo" Width="150" HorizontalAlignment="Left" Padding="10" Background="#FDF8E2" BorderBrush="#2F3273" FontWeight="Bold" Cursor="Hand" Click="BtnTestNoti_Click"/>
                 </StackPanel>
+
+                <ScrollViewer x:Name="TabAgent" Visibility="Collapsed" Margin="0,40,0,60" VerticalScrollBarVisibility="Auto">
+                    <StackPanel>
+                        <TextBlock Text="Astra Agent" FontSize="24" FontWeight="Bold" Foreground="#2F3273" Margin="0,0,0,20"/>
+                        <TextBlock Text="Chat actions use Astra Calendar first. Reminders and Pomodoro requests are saved there before Astra does anything else." TextWrapping="Wrap" Foreground="#566085" Margin="0,0,0,18"/>
+                        <CheckBox x:Name="ChkSpawnTomatoForChatTimers" Content="🍅 Spawn tomato timer for chat timer/Pomodoro requests" FontSize="16" FontWeight="Bold" Margin="0,0,0,12"/>
+                        <CheckBox x:Name="ChkAllowFileRead" Content="Allow Astra to search, open, and read safe user files" FontSize="15" FontWeight="Bold" Margin="0,0,0,10"/>
+                        <CheckBox x:Name="ChkAllowFileWrite" Content="Allow Astra to create and edit safe text/code files" FontSize="15" FontWeight="Bold" Margin="0,0,0,10"/>
+                        <CheckBox x:Name="ChkAskBeforeFileWrite" Content="Ask in chat before file writes" FontSize="15" FontWeight="Bold" Margin="24,0,0,10"/>
+                        <CheckBox x:Name="ChkCreateFileBackups" Content="Create backups before editing files" FontSize="15" FontWeight="Bold" Margin="24,0,0,12"/>
+                        <CheckBox x:Name="ChkAllowCommands" Content="Allow Astra to run safe local commands" FontSize="15" FontWeight="Bold" Margin="0,0,0,10"/>
+                        <CheckBox x:Name="ChkAskBeforeCommands" Content="Ask in chat before running commands" FontSize="15" FontWeight="Bold" Margin="24,0,0,10"/>
+                        <CheckBox x:Name="ChkAskBeforeProjectBuild" Content="Ask in chat before project builds" FontSize="15" FontWeight="Bold" Margin="24,0,0,12"/>
+                        <CheckBox x:Name="ChkScheduledNotifications" Content="Use Windows scheduled notifications for calendar reminders" FontSize="15" FontWeight="Bold" Margin="0,0,0,10"/>
+                        <StackPanel Orientation="Horizontal" Margin="24,0,0,14">
+                            <TextBlock Text="Reminder lead minutes" VerticalAlignment="Center" FontWeight="Bold" Foreground="#2F3273" Margin="0,0,10,0"/>
+                            <TextBox x:Name="TxtReminderLeadMinutes" Width="72" FontSize="14" Padding="7,5"/>
+                        </StackPanel>
+                        <CheckBox x:Name="ChkExternalFallback" Content="Cho phép dùng dịch vụ ngoài khi Astra không đủ công cụ nội bộ" FontSize="15" FontWeight="Bold" Margin="0,0,0,12"/>
+                        <TextBlock Text="When tomato spawning is off, Astra still writes timed items to Calendar and uses the built-in reminder flow. File and command tools stay inside Desktop, Documents, Downloads, and source." TextWrapping="Wrap" Foreground="#566085" LineHeight="22"/>
+                    </StackPanel>
+                </ScrollViewer>
 
                 <ScrollViewer x:Name="TabSmol" Visibility="Collapsed" Margin="0,40,0,60" VerticalScrollBarVisibility="Auto">
                     <StackPanel>

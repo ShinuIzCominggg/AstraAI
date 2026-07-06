@@ -15,16 +15,20 @@ namespace AstraCosmeris_
         private DispatcherTimer timer;
         private DispatcherTimer shakeTimer;
         private Random rand = new Random();
+        private readonly string sessionId;
 
         private bool _isDragging = false;
         private System.Windows.Point _clickPosition;
 
-        public TomatoTimerWindow(int w, int b, FocusAstraWindow? focusWin, MainWindow main)
+        public TomatoTimerWindow(int w, int b, FocusAstraWindow? focusWin, MainWindow main, string? existingSessionId = null)
         {
             InitializeComponent();
             workSeconds = (w == -1) ? 1 : (w * 60);
             breakSeconds = b * 60;
             currentSeconds = workSeconds;
+            sessionId = string.IsNullOrWhiteSpace(existingSessionId)
+                ? DataManager.StartPomodoroSession("Pomodoro", Math.Max(1, w == -1 ? 1 : w), "manual")
+                : existingSessionId;
 
             this.Left = main.Left - 240;
             this.Top = main.Top + 20;
@@ -63,6 +67,7 @@ namespace AstraCosmeris_
                 // NẾU LÀ TIMER ĐỘC LẬP TỪ SPOTLIGHT (breakSeconds == 0)
                 if (breakSeconds == 0)
                 {
+                    DataManager.CompletePomodoroSession(sessionId);
                     new AstraNotificationWindow("⏰ Hết giờ rồiii!", "Đồng hồ hẹn giờ của cậu đã đếm xong!").Show();
                     this.Close();
                     return;
@@ -94,6 +99,7 @@ namespace AstraCosmeris_
                         // Track Report
                         if (!isWorking)
                         {
+                            DataManager.CompletePomodoroSession(sessionId);
                             string today = DateTime.Now.ToString("yyyy-MM-dd");
                             if (!DataManager.Data.Stats.ContainsKey(today)) DataManager.Data.Stats[today] = new DailyStat();
                             DataManager.Data.Stats[today].PomodorosCompleted++;

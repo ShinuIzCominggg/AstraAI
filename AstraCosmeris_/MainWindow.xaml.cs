@@ -68,9 +68,74 @@ namespace AstraCosmeris_
         private PetState currentState = PetState.Idle;
         private AstraContextMenuWindow? astraContextMenuWindow;
 
-        private readonly List<string> randomThoughts = new List<string>
+        private readonly Dictionary<string, string[]> randomThoughtsByPersona = new(StringComparer.OrdinalIgnoreCase)
         {
-            "cậu đang làm gì thế?", "cậu đã uống nước chưa?", "tớ đang chờ cậu đây!"
+            ["Kind, Friendly"] = new[]
+            {
+                "cậu đang làm gì thế?",
+                "cậu đã uống nước chưa?",
+                "tớ đang chờ cậu đây!",
+                "nghỉ mắt một chút cũng được đó."
+            },
+            ["Strict, Disciplined"] = new[]
+            {
+                "mở lại kế hoạch đi, mình còn việc cần chốt.",
+                "đừng để Pomodoro nằm đó cho đẹp nhé.",
+                "uống nước, chỉnh tư thế, rồi quay lại việc chính.",
+                "cậu cần một bước nhỏ ngay bây giờ, không cần một kế hoạch hoàn hảo."
+            },
+            ["Funny"] = new[]
+            {
+                "não cậu còn online không đó?",
+                "tớ phát hiện một hiện tượng: deadline không tự biến mất.",
+                "uống nước đi, nhân vật chính phải bảo trì hệ thống.",
+                "nếu cậu đang procrastinate thì tớ chỉ nhìn thôi nha... nhìn rất rõ."
+            },
+            ["Cringe"] = new[]
+            {
+                "ánh sáng năng suất đang gọi tên cậu kìa!",
+                "siêu chiến binh deadline, tới giờ biến hình rồi!",
+                "trái tim Astra tin vào sức mạnh làm việc của cậu!",
+                "một ngụm nước cho hào quang productivity nào!"
+            },
+            ["Cold"] = new[]
+            {
+                "cậu đang lệch khỏi việc chính.",
+                "uống nước.",
+                "mở task. làm một bước.",
+                "nghỉ nếu cần. rồi tiếp tục."
+            },
+            ["TongTai"] = new[]
+            {
+                "đừng ép bản thân quá. Việc quan trọng thì để tớ nhắc.",
+                "cậu chỉ cần bắt đầu. Phần còn lại xử lý từng bước.",
+                "nước ở gần đó. Uống đi.",
+                "deadline không đáng sợ nếu cậu chịu nhìn thẳng vào nó."
+            },
+            ["Tsundere"] = new[]
+            {
+                "này... uống nước đi. không phải tớ lo đâu.",
+                "cậu định nhìn màn hình tới khi nó tự làm việc à?",
+                "mệt thì nghỉ 5 phút đi, đồ ngốc. rồi tớ canh tiếp cho.",
+                "Pomodoro 25 phút thôi. không khó đến mức phải né như vậy đâu.",
+                "tớ chỉ nhắc vì nếu cậu quên thì phiền lắm.",
+                "đừng có cúi sát màn hình như thế. mắt cậu không phải đồ thay pin đâu.",
+                "cậu làm được. ừ thì... tớ biết vậy."
+            },
+            ["Yandere"] = new[]
+            {
+                "tớ vẫn ở đây, để ý lịch của cậu rất kỹ.",
+                "đừng quên uống nước nhé. tớ sẽ không để cậu tự bỏ bê mình đâu.",
+                "nói tớ nghe nếu việc này làm cậu mệt. tớ chia nhỏ nó ra cho.",
+                "cậu cứ tập trung đi, tớ canh nhắc nhở cho."
+            },
+            ["Nerd"] = new[]
+            {
+                "nhắc nhẹ: hydration improves runtime stability 🤓",
+                "một Pomodoro 25 phút là batch size khá hợp lý đó 🤓",
+                "task nhỏ trước, tối ưu sau. classic engineering move.",
+                "nếu cậu kẹt, ta debug từng giả định một nhé 🤓"
+            }
         };
 
         // --- CÔNG CỤ THEO DÕI CHUỘT XUYÊN MÀN HÌNH CỦA WINDOWS ---
@@ -128,6 +193,7 @@ namespace AstraCosmeris_
         {
             InitializeComponent();
             DataManager.LoadData();
+            AstraReminderScheduler.EnsureCalendarNotifications();
             RefreshSmolSettings();
 
             string today = DateTime.Now.ToString("yyyy-MM-dd");
@@ -288,7 +354,7 @@ namespace AstraCosmeris_
             randomThoughtTimer.Tick += (s, e) =>
             {
                 if (isFocusMode || chatWindow != null || isBigChatOpen || isSmol) return;
-                string thought = randomThoughts[rand.Next(randomThoughts.Count)];
+                string thought = PickRandomThought();
                 new SpeechBubble(thought, this, 4000).Show();
             };
             randomThoughtTimer.Start();
@@ -300,6 +366,18 @@ namespace AstraCosmeris_
             animTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(166) };
             animTimer.Tick += AnimTimer_Tick;
             animTimer.Start();
+        }
+
+        private string PickRandomThought()
+        {
+            string key = DataManager.Data.SelectedPersona;
+            if (string.IsNullOrWhiteSpace(key) || key.Equals("Custom", StringComparison.OrdinalIgnoreCase))
+                key = "Kind, Friendly";
+
+            if (!randomThoughtsByPersona.TryGetValue(key, out string[]? thoughts) || thoughts.Length == 0)
+                thoughts = randomThoughtsByPersona["Kind, Friendly"];
+
+            return thoughts[rand.Next(thoughts.Length)];
         }
 
         private void AnimTimer_Tick(object? sender, EventArgs e)

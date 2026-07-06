@@ -16,6 +16,19 @@ namespace AstraCosmeris_
                     LogException(ex);
             };
 
+            if (e.Args.Length > 0 && e.Args[0].Equals(AstraReminderScheduler.NotificationArgument, StringComparison.OrdinalIgnoreCase))
+            {
+                StartupUri = null;
+                ShutdownMode = ShutdownMode.OnExplicitShutdown;
+                base.OnStartup(e);
+
+                if (AstraReminderScheduler.TryHandleNotificationArgs(e.Args))
+                    return;
+
+                Shutdown();
+                return;
+            }
+
             base.OnStartup(e);
         }
 

@@ -616,6 +616,20 @@ namespace AstraCosmeris_
                 this.Close(); return;
             }
 
+            if (AstraLocalAgent.TryHandleImmediateLocalMessage(parentPet, rawText, out string immediateReply))
+            {
+                ShowActionBubble(immediateReply);
+                this.Close();
+                return;
+            }
+
+            if (!AstraBrain.CanUseCloudBrain() && AstraLocalAgent.TryHandleLocalMessage(parentPet, rawText, out string localReply))
+            {
+                ShowActionBubble(localReply);
+                this.Close();
+                return;
+            }
+
             ProcessAIChat(rawText);
         }
 
@@ -706,8 +720,7 @@ namespace AstraCosmeris_
                 case "start_timer":
                     if (int.TryParse(metaData, out int mins) && mins >= 1 && mins <= 240)
                     {
-                        new TomatoTimerWindow(mins, 0, null, parentPet).Show();
-                        ShowActionBubble($"⏱️ Đã đặt {mins} phút!");
+                        ShowActionBubble(AstraLocalAgent.ScheduleTimerFromCommand(parentPet, mins));
                     }
                     else
                     {
@@ -963,8 +976,7 @@ namespace AstraCosmeris_
             string lowerMsg = userText.ToLower();
             if (lowerMsg.Contains("tên tớ là") || lowerMsg.Contains("my name is")) DataManager.AddFact("Tên", userText.Substring(lowerMsg.IndexOf("là") + 2).Trim());
 
-            DataManager.Data.History.Add(new Dictionary<string, string> { { "role", "user" }, { "content", userText } });
-            DataManager.SaveData();
+            DataManager.AddChatMessage("user", userText, "bubble");
 
             parentPet.ChangeState(PetState.Thinking);
             thinkingBubble = new SpeechBubble("💭 Hmm... để tớ nghĩ xíu~", parentPet, 99999);
@@ -972,9 +984,10 @@ namespace AstraCosmeris_
             this.Hide();
 
             string reply = await AstraBrain.ThinkAndReply();
+            if (AstraLocalAgent.TryExecuteToolProtocolReply(parentPet, reply, out string toolReply))
+                reply = toolReply;
 
-            DataManager.Data.History.Add(new Dictionary<string, string> { { "role", "assistant" }, { "content", reply } });
-            DataManager.SaveData();
+            DataManager.AddChatMessage("assistant", reply, "cloud");
 
             thinkingBubble.CloseBubble(keepState: true);
             parentPet.ChangeState(PetState.Happy);
