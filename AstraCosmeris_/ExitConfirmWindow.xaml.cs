@@ -26,20 +26,18 @@ namespace AstraCosmeris_
 
         private void LoadDynamicImage()
         {
-            string state = "mad";
-            string outfit = DataManager.Data.CurrentOutfit;
+            string state = AssetPathHelper.NormalizeSegment("mad", "mad");
+            string outfit = AssetPathHelper.NormalizeOutfit(DataManager.Data.CurrentOutfit);
 
-            // 👉 SỬA BIỆN PHÁP: Nếu là Default thì gọi trực tiếp Pack URI nhúng ngầm
             if (string.IsNullOrEmpty(outfit) || outfit == "Default")
             {
                 AstraImage.Source = new BitmapImage(new Uri($"/assets/{state}/{state}.png", UriKind.RelativeOrAbsolute));
             }
             else
             {
-                string basePath = AppContext.BaseDirectory;
-                string imagePath = Path.Combine(basePath, "assets", state, "wardrobe", outfit, $"{state}_{outfit}.png");
+                string imagePath = Path.Combine(AssetPathHelper.AssetsRoot, state, "wardrobe", outfit, $"{state}_{outfit}.png");
 
-                if (File.Exists(imagePath))
+                if (AssetPathHelper.IsInsideAssets(imagePath) && File.Exists(imagePath))
                 {
                     AstraImage.Source = new BitmapImage(new Uri(imagePath, UriKind.Absolute));
                 }

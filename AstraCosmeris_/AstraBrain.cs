@@ -1,9 +1,12 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
+using System.IO;
+using System.Linq;
 using System.Net.Http;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 
 namespace AstraCosmeris_
@@ -11,6 +14,8 @@ namespace AstraCosmeris_
     public static class AstraBrain
     {
         private static readonly HttpClient _httpClient = new HttpClient { Timeout = TimeSpan.FromSeconds(45) };
+        private static readonly Regex MarkdownImageRegex = new(@"!\[(?<alt>[^\]]*)\]\((?<path>[^)]+)\)", RegexOptions.Compiled);
+        private const long MaxImageAttachmentBytes = 15L * 1024L * 1024L;
 
         public static bool CanUseCloudBrain()
         {
@@ -20,34 +25,46 @@ namespace AstraCosmeris_
 
         public static async Task<string> ThinkAndReply()
         {
+            DataManager.NormalizeData();
             var data = DataManager.Data;
             string apiKey = data.ApiKey;
             string provider = data.ApiProvider;
-
-            // Lấy trực tiếp Model mà người dùng nhập
-            string targetModel = string.IsNullOrWhiteSpace(data.ApiModel) ? "llama-3.1-8b-instant" : data.ApiModel;
+            string targetModel = string.IsNullOrWhiteSpace(data.ApiModel)
+                ? DataManager.GetDefaultModelForProvider(provider)
+                : data.ApiModel.Trim();
 
             string factsJson = JsonSerializer.Serialize(data.Facts);
             string systemContext = $"{data.SystemPrompt}\n\n{AstraLocalAgent.BuildToolSystemPrompt()}\n\n[USER FACTS/MEMORY]: {factsJson}";
-            var modelHistory = DataManager.GetModelHistory(24);
+            var modelHistory = BuildHistoryItems(DataManager.GetModelHistory(24));
 
-            if (string.IsNullOrEmpty(apiKey) && provider != "Ollama") return "Cậu chưa nhập API Key trong phần Cài đặt kìa!";
+            if (string.IsNullOrEmpty(apiKey) && provider != "Ollama")
+                return "Cậu chưa nhập API Key trong phần Cài đặt kìa!";
 
             try
             {
-                // 1. OPENAI / GROQ / OPENROUTER
-                if (provider is "OpenAI" or "Groq" or "OpenRouter")
+                if (provider is "OpenAI" or "Groq" or "OpenRouter" or "Mistral" or "DeepSeek" or "xAI")
                 {
                     string apiUrl = provider switch
                     {
                         "OpenAI" => "https://api.openai.com/v1/chat/completions",
                         "Groq" => "https://api.groq.com/openai/v1/chat/completions",
                         "OpenRouter" => "https://openrouter.ai/api/v1/chat/completions",
+                        "Mistral" => "https://api.mistral.ai/v1/chat/completions",
+                        "DeepSeek" => "https://api.deepseek.com/chat/completions",
+                        "xAI" => "https://api.x.ai/v1/chat/completions",
                         _ => ""
                     };
 
+                    bool includeImageParts = provider is "OpenAI" or "OpenRouter" or "xAI" ||
+                                             (provider == "Groq" && IsLikelyVisionModel(targetModel));
                     var messagesList = new List<object> { new { role = "system", content = systemContext } };
-                    foreach (var msg in modelHistory) messagesList.Add(new { role = msg["role"], content = msg["content"] });
+                    foreach (var msg in modelHistory)
+                    {
+                        if (includeImageParts)
+                            AddOpenAiCompatibleMessage(messagesList, msg);
+                        else
+                            messagesList.Add(new { role = msg.Role, content = BuildTextOnlyContent(msg) });
+                    }
 
                     var requestData = new { model = targetModel, messages = messagesList };
                     var content = new StringContent(JsonSerializer.Serialize(requestData), Encoding.UTF8, "application/json");
@@ -61,21 +78,20 @@ namespace AstraCosmeris_
                     return jsonNode?["choices"]?[0]?["message"]?["content"]?.ToString() ?? "Lỗi đọc JSON!";
                 }
 
-                // 2. GEMINI
-                else if (provider == "Gemini")
+                if (provider == "Gemini")
                 {
                     string safeModel = Uri.EscapeDataString(targetModel);
                     string apiUrl = $"https://generativelanguage.googleapis.com/v1beta/models/{safeModel}:generateContent?key={Uri.EscapeDataString(apiKey)}";
                     var contentsList = new List<object>
                     {
-                        new { role = "user", parts = new[] { new { text = $"[SYSTEM PROMPT & CONTEXT]: {systemContext}\n\n[USER]: Xin chào" } } },
-                        new { role = "model", parts = new[] { new { text = "Vâng, tớ đã hiểu hoàn toàn thông tin hiện tại của cậu!" } } }
+                        new { role = "user", parts = new List<object> { new { text = $"[SYSTEM PROMPT & CONTEXT]: {systemContext}\n\n[USER]: Xin chào" } } },
+                        new { role = "model", parts = new List<object> { new { text = "Vâng, tớ đã hiểu hoàn toàn thông tin hiện tại của cậu!" } } }
                     };
 
                     foreach (var msg in modelHistory)
                     {
-                        string role = msg["role"] == "user" ? "user" : "model";
-                        contentsList.Add(new { role = role, parts = new[] { new { text = msg["content"] } } });
+                        string role = msg.Role == "user" ? "user" : "model";
+                        contentsList.Add(new { role, parts = BuildGeminiParts(msg) });
                     }
 
                     var requestData = new { contents = contentsList };
@@ -88,12 +104,12 @@ namespace AstraCosmeris_
                     return jsonNode?["candidates"]?[0]?["content"]?["parts"]?[0]?["text"]?.ToString() ?? "Lỗi JSON Gemini!";
                 }
 
-                // 3. CLAUDE
-                else if (provider == "Claude")
+                if (provider == "Claude")
                 {
                     string apiUrl = "https://api.anthropic.com/v1/messages";
                     var messagesList = new List<object>();
-                    foreach (var msg in modelHistory) messagesList.Add(new { role = msg["role"], content = msg["content"] });
+                    foreach (var msg in modelHistory)
+                        AddClaudeMessage(messagesList, msg);
 
                     var requestData = new { model = targetModel, max_tokens = 1024, system = systemContext, messages = messagesList };
                     var content = new StringContent(JsonSerializer.Serialize(requestData), Encoding.UTF8, "application/json");
@@ -108,12 +124,17 @@ namespace AstraCosmeris_
                     return jsonNode?["content"]?[0]?["text"]?.ToString() ?? "Lỗi JSON Claude!";
                 }
 
-                // 4. OLLAMA
-                else if (provider == "Ollama")
+                if (provider == "Ollama")
                 {
                     string apiUrl = "http://localhost:11434/api/chat";
                     var messagesList = new List<object> { new { role = "system", content = systemContext } };
-                    foreach (var msg in modelHistory) messagesList.Add(new { role = msg["role"], content = msg["content"] });
+                    foreach (var msg in modelHistory)
+                    {
+                        if (msg.Images.Count > 0 && msg.Role == "user" && IsLikelyVisionModel(targetModel))
+                            messagesList.Add(new { role = msg.Role, content = msg.Text, images = msg.Images.Select(i => i.Base64).ToArray() });
+                        else
+                            messagesList.Add(new { role = msg.Role, content = BuildTextOnlyContent(msg) });
+                    }
 
                     var requestData = new { model = targetModel, messages = messagesList, stream = false };
                     var content = new StringContent(JsonSerializer.Serialize(requestData), Encoding.UTF8, "application/json");
@@ -133,10 +154,199 @@ namespace AstraCosmeris_
             return "Provider này tớ chưa hỗ trợ!";
         }
 
+        private static List<ChatHistoryItem> BuildHistoryItems(IEnumerable<Dictionary<string, string>> messages)
+        {
+            return messages.Select(BuildHistoryItem).ToList();
+        }
+
+        private static ChatHistoryItem BuildHistoryItem(Dictionary<string, string> message)
+        {
+            message.TryGetValue("role", out string? role);
+            message.TryGetValue("content", out string? content);
+
+            var images = new List<ImageAttachment>();
+            string text = MarkdownImageRegex.Replace(content ?? "", match =>
+            {
+                string path = NormalizeAttachmentPath(match.Groups["path"].Value);
+                string alt = match.Groups["alt"].Value;
+                if (TryLoadImageAttachment(path, alt, out ImageAttachment? image) && image != null)
+                {
+                    images.Add(image);
+                    return $"[Attached image: {Path.GetFileName(image.Path)}]";
+                }
+
+                return match.Value;
+            }).Trim();
+
+            if (string.IsNullOrWhiteSpace(text) && images.Count > 0)
+                text = "Please inspect the attached image.";
+
+            return new ChatHistoryItem(NormalizeRole(role), text, images);
+        }
+
+        private static void AddOpenAiCompatibleMessage(List<object> messages, ChatHistoryItem item)
+        {
+            if (item.Images.Count == 0 || item.Role != "user")
+            {
+                messages.Add(new { role = item.Role, content = BuildTextOnlyContent(item) });
+                return;
+            }
+
+            var parts = new List<object>
+            {
+                new { type = "text", text = string.IsNullOrWhiteSpace(item.Text) ? "Please inspect the attached image." : item.Text }
+            };
+
+            foreach (ImageAttachment image in item.Images)
+            {
+                parts.Add(new
+                {
+                    type = "image_url",
+                    image_url = new { url = $"data:{image.MimeType};base64,{image.Base64}" }
+                });
+            }
+
+            messages.Add(new { role = item.Role, content = parts });
+        }
+
+        private static List<object> BuildGeminiParts(ChatHistoryItem item)
+        {
+            var parts = new List<object>
+            {
+                new { text = string.IsNullOrWhiteSpace(item.Text) ? "Please inspect the attached image." : item.Text }
+            };
+
+            if (item.Role == "user")
+            {
+                foreach (ImageAttachment image in item.Images)
+                {
+                    parts.Add(new
+                    {
+                        inline_data = new
+                        {
+                            mime_type = image.MimeType,
+                            data = image.Base64
+                        }
+                    });
+                }
+            }
+
+            return parts;
+        }
+
+        private static void AddClaudeMessage(List<object> messages, ChatHistoryItem item)
+        {
+            if (item.Images.Count == 0 || item.Role != "user")
+            {
+                messages.Add(new { role = item.Role, content = BuildTextOnlyContent(item) });
+                return;
+            }
+
+            var parts = new List<object>
+            {
+                new { type = "text", text = string.IsNullOrWhiteSpace(item.Text) ? "Please inspect the attached image." : item.Text }
+            };
+
+            foreach (ImageAttachment image in item.Images)
+            {
+                parts.Add(new
+                {
+                    type = "image",
+                    source = new
+                    {
+                        type = "base64",
+                        media_type = image.MimeType,
+                        data = image.Base64
+                    }
+                });
+            }
+
+            messages.Add(new { role = item.Role, content = parts });
+        }
+
+        private static string BuildTextOnlyContent(ChatHistoryItem item)
+        {
+            if (item.Images.Count == 0)
+                return item.Text;
+
+            string names = string.Join(", ", item.Images.Select(i => Path.GetFileName(i.Path)));
+            string note = $"[Attached image(s): {names}. This provider/model did not receive image pixels.]";
+            return string.IsNullOrWhiteSpace(item.Text) ? note : $"{item.Text}\n\n{note}";
+        }
+
+        private static bool TryLoadImageAttachment(string path, string altText, out ImageAttachment? image)
+        {
+            image = null;
+            try
+            {
+                string fullPath = Path.GetFullPath(path);
+                if (!File.Exists(fullPath))
+                    return false;
+
+                var info = new FileInfo(fullPath);
+                if (info.Length <= 0 || info.Length > MaxImageAttachmentBytes)
+                    return false;
+
+                if (!TryGetImageMimeType(info.Extension, out string mimeType))
+                    return false;
+
+                image = new ImageAttachment(altText, fullPath, mimeType, Convert.ToBase64String(File.ReadAllBytes(fullPath)));
+                return true;
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        private static string NormalizeAttachmentPath(string path)
+        {
+            string clean = (path ?? "").Trim().Trim('"');
+            if (Uri.TryCreate(clean, UriKind.Absolute, out Uri? uri) && uri.IsFile)
+                return uri.LocalPath;
+
+            return clean;
+        }
+
+        private static bool TryGetImageMimeType(string extension, out string mimeType)
+        {
+            mimeType = extension.ToLowerInvariant() switch
+            {
+                ".png" => "image/png",
+                ".jpg" or ".jpeg" => "image/jpeg",
+                ".webp" => "image/webp",
+                ".gif" => "image/gif",
+                _ => ""
+            };
+
+            return !string.IsNullOrWhiteSpace(mimeType);
+        }
+
+        private static string NormalizeRole(string? role)
+        {
+            return string.Equals(role, "user", StringComparison.OrdinalIgnoreCase) ? "user" : "assistant";
+        }
+
+        private static bool IsLikelyVisionModel(string model)
+        {
+            string normalized = (model ?? "").ToLowerInvariant();
+            string[] markers =
+            {
+                "vision", "gpt-4o", "gpt-4.1", "gemini", "claude-3",
+                "llama-4", "scout", "maverick", "pixtral", "qwen-vl", "qwen2-vl"
+            };
+
+            return markers.Any(normalized.Contains);
+        }
+
         private static string MaskSecret(string message, string secret)
         {
             if (string.IsNullOrEmpty(secret)) return message;
             return message.Replace(secret, "[hidden]", StringComparison.Ordinal);
         }
+
+        private sealed record ChatHistoryItem(string Role, string Text, List<ImageAttachment> Images);
+
+        private sealed record ImageAttachment(string AltText, string Path, string MimeType, string Base64);
     }
 }

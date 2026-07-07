@@ -559,7 +559,6 @@ namespace AstraCosmeris_
                 return;
 
             thread.Title = newTitle.Trim();
-            thread.UpdatedAt = DateTime.Now;
             DataManager.SaveData();
             RefreshThreadList();
             SidebarStatus.Text = "Đã đổi tên cuộc trò chuyện.";
@@ -574,7 +573,6 @@ namespace AstraCosmeris_
             {
                 thread.Messages.Clear();
                 thread.Title = "Astra Chat";
-                thread.UpdatedAt = DateTime.Now;
                 DataManager.Data.CurrentChatThreadId = thread.Id;
             }
             else
@@ -605,7 +603,6 @@ namespace AstraCosmeris_
                 return;
 
             thread.Messages.Remove(message);
-            thread.UpdatedAt = DateTime.Now;
             DataManager.RebuildHistoryFromCurrentThread();
             DataManager.SaveData();
             RefreshAfterMessages();
@@ -849,12 +846,13 @@ namespace AstraCosmeris_
             if (isMaximized || sender is not FrameworkElement element)
                 return;
 
+            StopWindowSizeAnimations();
             string edge = element.Tag as string ?? "";
 
             if (edge.Contains("Right"))
-                Width = Math.Max(MinWidth, Width + e.HorizontalChange);
+                Width = Math.Max(MinWidth, ActualWidth + e.HorizontalChange);
             if (edge.Contains("Bottom"))
-                Height = Math.Max(MinHeight, Height + e.VerticalChange);
+                Height = Math.Max(MinHeight, ActualHeight + e.VerticalChange);
             if (edge.Contains("Left"))
                 ResizeFromLeft(e.HorizontalChange);
             if (edge.Contains("Top"))
@@ -863,46 +861,59 @@ namespace AstraCosmeris_
 
         private void ToggleMaximizeRestore()
         {
+            StopWindowSizeAnimations();
             if (isMaximized)
             {
-                BeginAnimation(LeftProperty, new DoubleAnimation(restoreBounds.Left, TimeSpan.FromMilliseconds(180)));
-                BeginAnimation(TopProperty, new DoubleAnimation(restoreBounds.Top, TimeSpan.FromMilliseconds(180)));
-                BeginAnimation(WidthProperty, new DoubleAnimation(restoreBounds.Width, TimeSpan.FromMilliseconds(180)));
-                BeginAnimation(HeightProperty, new DoubleAnimation(restoreBounds.Height, TimeSpan.FromMilliseconds(180)));
+                SetWindowBounds(restoreBounds);
                 isMaximized = false;
                 BtnMaximize.Content = "□";
                 return;
             }
 
-            restoreBounds = new Rect(Left, Top, Width, Height);
+            restoreBounds = new Rect(Left, Top, ActualWidth, ActualHeight);
             Rect workArea = SystemParameters.WorkArea;
             isMaximized = true;
             BtnMaximize.Content = "❐";
 
-            BeginAnimation(LeftProperty, new DoubleAnimation(workArea.Left + 6, TimeSpan.FromMilliseconds(190)));
-            BeginAnimation(TopProperty, new DoubleAnimation(workArea.Top + 6, TimeSpan.FromMilliseconds(190)));
-            BeginAnimation(WidthProperty, new DoubleAnimation(Math.Max(MinWidth, workArea.Width - 12), TimeSpan.FromMilliseconds(190)));
-            BeginAnimation(HeightProperty, new DoubleAnimation(Math.Max(MinHeight, workArea.Height - 12), TimeSpan.FromMilliseconds(190)));
+            SetWindowBounds(new Rect(
+                workArea.Left + 6,
+                workArea.Top + 6,
+                Math.Max(MinWidth, workArea.Width - 12),
+                Math.Max(MinHeight, workArea.Height - 12)));
         }
 
         private void ResizeFromLeft(double horizontalChange)
         {
-            double oldWidth = Width;
-            double newWidth = Math.Max(MinWidth, oldWidth - horizontalChange);
-            double widthDelta = oldWidth - newWidth;
+            double right = Left + ActualWidth;
+            double newWidth = Math.Max(MinWidth, ActualWidth - horizontalChange);
 
-            Left += widthDelta;
+            Left = right - newWidth;
             Width = newWidth;
         }
 
         private void ResizeFromTop(double verticalChange)
         {
-            double oldHeight = Height;
-            double newHeight = Math.Max(MinHeight, oldHeight - verticalChange);
-            double heightDelta = oldHeight - newHeight;
+            double bottom = Top + ActualHeight;
+            double newHeight = Math.Max(MinHeight, ActualHeight - verticalChange);
 
-            Top += heightDelta;
+            Top = bottom - newHeight;
             Height = newHeight;
+        }
+
+        private void StopWindowSizeAnimations()
+        {
+            BeginAnimation(LeftProperty, null);
+            BeginAnimation(TopProperty, null);
+            BeginAnimation(WidthProperty, null);
+            BeginAnimation(HeightProperty, null);
+        }
+
+        private void SetWindowBounds(Rect bounds)
+        {
+            Left = bounds.Left;
+            Top = bounds.Top;
+            Width = Math.Max(MinWidth, bounds.Width);
+            Height = Math.Max(MinHeight, bounds.Height);
         }
 
         private sealed record ChatPerson(string Name, string Subtitle, string AvatarPath);

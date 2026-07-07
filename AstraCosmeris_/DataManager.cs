@@ -152,9 +152,14 @@ namespace AstraCosmeris_
         [JsonIgnore]
         public string ApiKey { get; set; } = "";
 
+        [JsonIgnore]
+        public Dictionary<string, string> ApiKeysByProvider { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+
         public string ProtectedApiKey { get; set; } = "";
+        public Dictionary<string, string> ProtectedApiKeysByProvider { get; set; } = new(StringComparer.OrdinalIgnoreCase);
         public string ApiProvider { get; set; } = "Groq";
         public string ApiModel { get; set; } = "";
+        public Dictionary<string, string> ApiModelsByProvider { get; set; } = new(StringComparer.OrdinalIgnoreCase);
 
         public string SelectedPersona { get; set; } = "Dịu dàng";
         public string SystemPrompt { get; set; } = "Bạn là Astra, một trợ lý ảo mang tính cách của một cô gái nhút nhát, hướng nội nhưng vô cùng dịu dàng...";
@@ -180,6 +185,18 @@ namespace AstraCosmeris_
         public SmolAstraConfig SmolConfig { get; set; } = new SmolAstraConfig();
     }
 
+    public class AstraModelPreset
+    {
+        public string Id { get; init; } = "";
+        public string Name { get; init; } = "";
+        public string Badge { get; init; } = "";
+        public string Note { get; init; } = "";
+        public bool IsCustom { get; init; }
+        public string DisplayText => IsCustom
+            ? "Custom - write a model id by hand"
+            : $"{Name} ({Id}) - {Badge}: {Note}";
+    }
+
     public static class DataManager
     {
         private static readonly object FileLock = new();
@@ -198,6 +215,142 @@ namespace AstraCosmeris_
         {
             EnsureDataDirectory();
             return Path.Combine(AppDataDirectory, Path.GetFileName(fileName));
+        }
+
+        public static string GetDefaultModelForProvider(string? provider)
+        {
+            return GetModelPresetsForProvider(provider).FirstOrDefault(p => !p.IsCustom)?.Id ?? "";
+        }
+
+        public static List<AstraModelPreset> GetModelPresetsForProvider(string? provider)
+        {
+            string normalizedProvider = NormalizeProviderName(provider);
+            List<AstraModelPreset> presets = normalizedProvider switch
+            {
+                "OpenAI" => new()
+                {
+                    Preset("gpt-5.4-mini", "GPT-5.4 Mini", "Recommended", "strong everyday brain, cheaper and faster than the flagship"),
+                    Preset("gpt-5.5", "GPT-5.5", "Smartest", "frontier reasoning and coding when answer quality matters most"),
+                    Preset("gpt-5.4", "GPT-5.4", "Balanced+", "near-flagship capability with a lower bill than GPT-5.5"),
+                    Preset("gpt-5.4-nano", "GPT-5.4 Nano", "Fastest", "trades some brain cells for quick, low-cost replies")
+                },
+                "Gemini" => new()
+                {
+                    Preset("gemini-2.5-flash", "Gemini 2.5 Flash", "Recommended", "best price-performance for quick multimodal chat"),
+                    Preset("gemini-2.5-pro", "Gemini 2.5 Pro", "Smartest", "deeper reasoning and coding, slower and pricier"),
+                    Preset("gemini-2.5-flash-lite", "Gemini 2.5 Flash-Lite", "Fastest", "budget tiny sparkle for high-volume casual replies"),
+                    Preset("gemini-flash-latest", "Gemini Flash Latest", "Fresh alias", "tracks the newest Flash release automatically"),
+                    Preset("gemini-pro-latest", "Gemini Pro Latest", "Fresh alias", "tracks the newest Pro release automatically")
+                },
+                "Claude" => new()
+                {
+                    Preset("claude-sonnet-5", "Claude Sonnet 5", "Recommended", "current Sonnet-class workhorse for agents and writing"),
+                    Preset("claude-opus-4-8", "Claude Opus 4.8", "Smartest", "complex agentic coding and enterprise-grade reasoning"),
+                    Preset("claude-haiku-4-5-20251001", "Claude Haiku 4.5", "Fastest", "lighter and cheaper, best for simple conversation"),
+                    Preset("claude-sonnet-4-6", "Claude Sonnet 4.6", "Stable", "older but still capable fallback if Sonnet 5 is unavailable")
+                },
+                "Ollama" => new()
+                {
+                    Preset("qwen3.6", "Qwen3.6", "Recommended", "fresh local agentic/coding model if your machine can carry it"),
+                    Preset("gemma4", "Gemma 4", "Smart local", "new multimodal-friendly local family with reasoning/tooling focus"),
+                    Preset("deepseek-r1", "DeepSeek-R1", "Reasoning", "local thinking model for math, code, and logic"),
+                    Preset("llama3.3", "Llama 3.3", "Stable", "popular reliable local generalist"),
+                    Preset("llama3.2-vision", "Llama 3.2 Vision", "Vision", "local image understanding when installed")
+                },
+                "OpenRouter" => new()
+                {
+                    Preset("~openai/gpt-latest", "OpenAI Latest Alias", "Freshest", "OpenRouter keeps this pointed at the newest OpenAI flagship"),
+                    Preset("openai/gpt-5.5", "OpenAI GPT-5.5", "Smartest", "frontier multimodal reasoning through OpenRouter"),
+                    Preset("anthropic/claude-sonnet-5", "Claude Sonnet 5", "Balanced", "excellent agentic/code model at a saner price"),
+                    Preset("google/gemini-3.5-flash", "Gemini 3.5 Flash", "Fast multimodal", "strong speed/cost tradeoff"),
+                    Preset("openrouter/free", "OpenRouter Free Router", "Free", "lets OpenRouter pick an available free model")
+                },
+                "Mistral" => new()
+                {
+                    Preset("mistral-medium-2604", "Mistral Medium 3.5", "Recommended", "frontier-class multimodal model for agents and coding"),
+                    Preset("mistral-small-2603", "Mistral Small 4", "Economical", "efficient hybrid instruct/reasoning/coding model"),
+                    Preset("mistral-large-2512", "Mistral Large 3", "Smart", "larger general-purpose model when depth matters"),
+                    Preset("devstral-2512", "Devstral 2", "Coding", "software engineering specialist")
+                },
+                "DeepSeek" => new()
+                {
+                    Preset("deepseek-v4-flash", "DeepSeek V4 Flash", "Recommended", "cheap, very long context, supports thinking/non-thinking"),
+                    Preset("deepseek-v4-pro", "DeepSeek V4 Pro", "Smartest", "more capability for hard reasoning at higher cost")
+                },
+                "xAI" => new()
+                {
+                    Preset("grok-4.3", "Grok 4.3", "Recommended", "xAI's current chat flagship, smart and fast"),
+                    Preset("grok-build-0.1", "Grok Build", "Coding", "early-access coding model for agentic engineering")
+                },
+                _ => new()
+                {
+                    Preset("llama-3.3-70b-versatile", "Llama 3.3 70B", "Recommended", "Groq's reliable high-speed generalist"),
+                    Preset("openai/gpt-oss-120b", "GPT-OSS 120B", "Smart", "open-weight reasoning on Groq's fast inference"),
+                    Preset("groq/compound-mini", "Groq Compound Mini", "Fast tools", "quick tool-aware system for lightweight requests"),
+                    Preset("groq/compound", "Groq Compound", "Agentic", "larger tool-aware Groq system"),
+                    Preset("meta-llama/llama-4-scout-17b-16e-instruct", "Llama 4 Scout", "Vision", "multimodal option when available")
+                }
+            };
+
+            presets.Add(new AstraModelPreset { IsCustom = true });
+            return presets;
+        }
+
+        public static string NormalizeProviderName(string? provider)
+        {
+            string clean = (provider ?? "").Trim();
+            return clean switch
+            {
+                "OpenAI" => "OpenAI",
+                "Gemini" => "Gemini",
+                "Claude" => "Claude",
+                "Ollama" => "Ollama",
+                "OpenRouter" => "OpenRouter",
+                "Mistral" => "Mistral",
+                "DeepSeek" => "DeepSeek",
+                "xAI" => "xAI",
+                _ => "Groq"
+            };
+        }
+
+        public static void ResetSettingsKeepUserData()
+        {
+            NormalizeData();
+            Data.ApiProvider = "Groq";
+            Data.ApiModel = GetDefaultModelForProvider(Data.ApiProvider);
+            Data.ApiModelsByProvider[Data.ApiProvider] = Data.ApiModel;
+            Data.ApiKey = Data.ApiKeysByProvider.TryGetValue(Data.ApiProvider, out string? groqKey) ? groqKey : "";
+            Data.SelectedPersona = "Kind, Friendly";
+            Data.SystemPrompt = "";
+            Data.CurrentOutfit = "Default";
+            Data.NotiConfig = new NotificationConfig();
+            Data.AgentConfig = new AgentConfig();
+            Data.SmolConfig = new SmolAstraConfig();
+        }
+
+        public static void ResetEverythingForFirstRun()
+        {
+            try
+            {
+                if (Directory.Exists(AppDataDirectory))
+                    Directory.Delete(AppDataDirectory, recursive: true);
+            }
+            catch { }
+
+            EnsureDataDirectory();
+            Data = new AstraDatabase();
+            HasSavedDatabase = false;
+        }
+
+        private static AstraModelPreset Preset(string id, string name, string badge, string note)
+        {
+            return new AstraModelPreset
+            {
+                Id = id,
+                Name = name,
+                Badge = badge,
+                Note = note
+            };
         }
 
         public static string GetExistingDataFilePath(string fileName)
@@ -266,7 +419,16 @@ namespace AstraCosmeris_
                     NormalizeData();
                     TrimRuntimeData();
 
+                    SyncActiveProviderSettings();
                     Data.ProtectedApiKey = SecretProtector.Protect(Data.ApiKey);
+                    Data.ProtectedApiKeysByProvider = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+                    foreach (var key in Data.ApiKeysByProvider)
+                    {
+                        string provider = NormalizeProviderName(key.Key);
+                        string value = key.Value?.Trim() ?? "";
+                        if (!string.IsNullOrWhiteSpace(value))
+                            Data.ProtectedApiKeysByProvider[provider] = SecretProtector.Protect(value);
+                    }
 
                     string tempFile = DbFile + ".tmp";
                     File.WriteAllText(tempFile, JsonSerializer.Serialize(Data, JsonOptions));
@@ -340,7 +502,6 @@ namespace AstraCosmeris_
             if (thread == null) return false;
 
             Data.CurrentChatThreadId = thread.Id;
-            thread.UpdatedAt = DateTime.Now;
             RebuildHistoryFromCurrentThread();
             SaveData();
             return true;
@@ -533,10 +694,24 @@ namespace AstraCosmeris_
 
         private static bool HydrateApiKey(string json)
         {
+            bool needsSave = false;
+            Data.ApiKeysByProvider = WithProviderComparer(Data.ApiKeysByProvider);
+            Data.ProtectedApiKeysByProvider = WithProviderComparer(Data.ProtectedApiKeysByProvider);
+
+            foreach (var key in Data.ProtectedApiKeysByProvider)
+            {
+                string provider = NormalizeProviderName(key.Key);
+                string value = SecretProtector.Unprotect(key.Value);
+                if (!string.IsNullOrWhiteSpace(value))
+                    Data.ApiKeysByProvider[provider] = value.Trim();
+            }
+
             if (!string.IsNullOrWhiteSpace(Data.ProtectedApiKey))
             {
-                Data.ApiKey = SecretProtector.Unprotect(Data.ProtectedApiKey);
-                return false;
+                string value = SecretProtector.Unprotect(Data.ProtectedApiKey);
+                string provider = NormalizeProviderName(Data.ApiProvider);
+                if (!string.IsNullOrWhiteSpace(value) && !Data.ApiKeysByProvider.ContainsKey(provider))
+                    Data.ApiKeysByProvider[provider] = value.Trim();
             }
 
             try
@@ -544,13 +719,19 @@ namespace AstraCosmeris_
                 using JsonDocument doc = JsonDocument.Parse(json);
                 if (doc.RootElement.TryGetProperty("ApiKey", out JsonElement legacyApiKey))
                 {
-                    Data.ApiKey = legacyApiKey.GetString() ?? "";
-                    return !string.IsNullOrEmpty(Data.ApiKey);
+                    string value = legacyApiKey.GetString() ?? "";
+                    string provider = NormalizeProviderName(Data.ApiProvider);
+                    if (!string.IsNullOrWhiteSpace(value) && !Data.ApiKeysByProvider.ContainsKey(provider))
+                    {
+                        Data.ApiKeysByProvider[provider] = value.Trim();
+                        needsSave = true;
+                    }
                 }
             }
             catch { }
 
-            return false;
+            SyncActiveProviderSettings();
+            return needsSave;
         }
 
         private static bool ImportLegacyTasks()
@@ -607,9 +788,13 @@ namespace AstraCosmeris_
             Data.History ??= new ObservableCollection<Dictionary<string, string>>();
             Data.Facts ??= new Dictionary<string, string>();
             Data.ProtectedApiKey ??= "";
+            Data.ProtectedApiKeysByProvider = WithProviderComparer(Data.ProtectedApiKeysByProvider);
+            Data.ApiKeysByProvider = WithProviderComparer(Data.ApiKeysByProvider);
+            Data.ApiModelsByProvider = WithProviderComparer(Data.ApiModelsByProvider);
             Data.ApiKey ??= "";
-            Data.ApiProvider = string.IsNullOrWhiteSpace(Data.ApiProvider) ? "Groq" : Data.ApiProvider;
-            Data.ApiModel ??= "";
+            Data.ApiProvider = NormalizeProviderName(Data.ApiProvider);
+            Data.ApiModel = Data.ApiModel?.Trim() ?? "";
+            SyncActiveProviderSettings();
             Data.SelectedPersona = string.IsNullOrWhiteSpace(Data.SelectedPersona) ? "Dịu dàng" : Data.SelectedPersona;
             Data.SystemPrompt ??= "";
             Data.CurrentOutfit = string.IsNullOrWhiteSpace(Data.CurrentOutfit) ? "Default" : Data.CurrentOutfit;
@@ -683,6 +868,43 @@ namespace AstraCosmeris_
             {
                 Data.CurrentChatThreadId = Data.ChatThreads.OrderByDescending(t => t.UpdatedAt).First().Id;
             }
+        }
+
+        private static Dictionary<string, string> WithProviderComparer(Dictionary<string, string>? source)
+        {
+            var target = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            if (source == null) return target;
+
+            foreach (var item in source)
+            {
+                string provider = NormalizeProviderName(item.Key);
+                string value = item.Value?.Trim() ?? "";
+                if (!string.IsNullOrWhiteSpace(value))
+                    target[provider] = value;
+            }
+
+            return target;
+        }
+
+        private static void SyncActiveProviderSettings()
+        {
+            Data.ApiProvider = NormalizeProviderName(Data.ApiProvider);
+            Data.ApiKey = Data.ApiKey?.Trim() ?? "";
+            Data.ApiModel = Data.ApiModel?.Trim() ?? "";
+
+            if (!string.IsNullOrWhiteSpace(Data.ApiKey))
+                Data.ApiKeysByProvider[Data.ApiProvider] = Data.ApiKey;
+            else if (Data.ApiKeysByProvider.TryGetValue(Data.ApiProvider, out string? providerKey))
+                Data.ApiKey = providerKey.Trim();
+
+            if (!string.IsNullOrWhiteSpace(Data.ApiModel))
+                Data.ApiModelsByProvider[Data.ApiProvider] = Data.ApiModel;
+            else if (Data.ApiModelsByProvider.TryGetValue(Data.ApiProvider, out string? providerModel) && !string.IsNullOrWhiteSpace(providerModel))
+                Data.ApiModel = providerModel.Trim();
+            else
+                Data.ApiModel = GetDefaultModelForProvider(Data.ApiProvider);
+
+            Data.ApiModelsByProvider[Data.ApiProvider] = Data.ApiModel;
         }
 
         private static AstraChatThread EnsureCurrentChatThread()

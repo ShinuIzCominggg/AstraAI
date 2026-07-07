@@ -44,6 +44,8 @@ namespace AstraCosmeris_
                 "- add_event: title, date yyyy-MM-dd, optional time HH:mm, optional type/location/repeat.\n" +
                 "- start_timer: minutes 1-240. Use only when the user asks for a countdown, tomato, focus timer, or Pomodoro.\n" +
                 "- read_today_schedule: no arguments. Use when the user asks what is scheduled today.\n" +
+                "- open_edge: optional query. Opens Microsoft Edge, or searches the query in Edge when provided. Use only when the user asks to open a browser, Edge, or search the web.\n" +
+                "- web_search: query. Opens a web search in Edge/default browser when the user explicitly asks to search the web.\n" +
                 "- search_files: query. Searches safe user folders.\n" +
                 "- open_file: path or query. Opens only files inside safe user folders.\n" +
                 "- read_file: path or query. Reads a short excerpt from safe text/code files only.\n" +
@@ -131,6 +133,13 @@ namespace AstraCosmeris_
             if (TryParseTimedIntent(userText, out TimedIntent? timedIntent) && timedIntent != null)
             {
                 reply = ExecuteTimedIntent(parent, timedIntent);
+                RecordLocalChat(userText, reply);
+                return true;
+            }
+
+            if (TryParseBrowserIntent(userText, out BrowserIntent? browserIntent) && browserIntent != null)
+            {
+                reply = ExecuteBrowserIntent(browserIntent);
                 RecordLocalChat(userText, reply);
                 return true;
             }
@@ -253,6 +262,14 @@ namespace AstraCosmeris_
 
                     case "read_today_schedule":
                         scheduleReply = BuildTodayScheduleSummary();
+                        break;
+
+                    case "open_edge":
+                        notes.Add(OpenEdgeForChat(action.Query ?? action.Title ?? action.Content ?? ""));
+                        break;
+
+                    case "web_search":
+                        notes.Add(SearchWebForChat(action.Query ?? action.Title ?? action.Content ?? ""));
                         break;
 
                     case "search_files":
@@ -440,6 +457,103 @@ namespace AstraCosmeris_
             }
 
             return false;
+        }
+
+        private static bool TryParseBrowserIntent(string input, out BrowserIntent? intent)
+        {
+            intent = null;
+            string normalized = NormalizeForIntent(input).Trim();
+            if (ContainsAny(normalized, "search file", "find file", "search chat", "find chat", "tim file", "tim chat"))
+                return false;
+
+            bool asksForEdge = ContainsAny(normalized, "open edge", "microsoft edge", "mo edge", "open browser", "mo trinh duyet");
+            if (asksForEdge)
+            {
+                string query = ExtractBrowserQuery(input);
+                intent = string.IsNullOrWhiteSpace(query)
+                    ? new BrowserIntent(BrowserIntentKind.OpenEdge, "")
+                    : new BrowserIntent(BrowserIntentKind.SearchWeb, query);
+                return true;
+            }
+
+            bool asksForSearch =
+                normalized.StartsWith("search ", StringComparison.OrdinalIgnoreCase) ||
+                normalized.StartsWith("google ", StringComparison.OrdinalIgnoreCase) ||
+                normalized.StartsWith("look up ", StringComparison.OrdinalIgnoreCase) ||
+                ContainsAny(normalized, "search web", "web search", "google search", "tim google", "tim kiem google", "tim kiem web");
+
+            if (!asksForSearch)
+                return false;
+
+            string searchQuery = ExtractBrowserQuery(input);
+            if (string.IsNullOrWhiteSpace(searchQuery))
+                return false;
+
+            intent = new BrowserIntent(BrowserIntentKind.SearchWeb, searchQuery);
+            return true;
+        }
+
+        private static string ExecuteBrowserIntent(BrowserIntent intent)
+        {
+            return intent.Kind switch
+            {
+                BrowserIntentKind.OpenEdge => OpenEdgeForChat(intent.Query),
+                BrowserIntentKind.SearchWeb => SearchWebForChat(intent.Query),
+                _ => "Astra does not know that browser action yet."
+            };
+        }
+
+        private static string OpenEdgeForChat(string query)
+        {
+            if (!string.IsNullOrWhiteSpace(query))
+                return SearchWebForChat(query);
+
+            if (TryStartShellTarget("msedge"))
+            {
+                DataManager.AddAgentJob("browser", "Opened Microsoft Edge", "completed", "msedge");
+                return "Tớ đã mở Microsoft Edge rồi.";
+            }
+
+            DataManager.AddAgentJob("browser", "Could not open Microsoft Edge", "failed", "msedge");
+            return "Tớ chưa mở được Microsoft Edge. Có thể Edge không có trong PATH của Windows.";
+        }
+
+        private static string SearchWebForChat(string query)
+        {
+            string clean = CleanTitle(query, "");
+            if (string.IsNullOrWhiteSpace(clean))
+                return OpenEdgeForChat("");
+
+            string url = $"https://www.google.com/search?q={Uri.EscapeDataString(clean)}";
+            if (TryStartShellTarget("msedge", url) || TryStartShellTarget(url))
+            {
+                DataManager.AddAgentJob("browser", $"Opened web search for {clean}", "completed", url);
+                return $"Tớ đã mở Edge để tìm: {clean}";
+            }
+
+            DataManager.AddAgentJob("browser", $"Could not open web search for {clean}", "failed", url);
+            return "Tớ chưa mở được trình duyệt để tìm kiếm.";
+        }
+
+        private static bool TryStartShellTarget(string target, string? arguments = null)
+        {
+            try
+            {
+                var startInfo = new ProcessStartInfo(target)
+                {
+                    UseShellExecute = true
+                };
+
+                if (!string.IsNullOrWhiteSpace(arguments))
+                    startInfo.Arguments = arguments;
+
+                Process.Start(startInfo);
+                return true;
+            }
+            catch
+            {
+                return false;
+            }
         }
 
         private static bool TryParsePlainTask(string input, out string title)
@@ -1771,6 +1885,30 @@ namespace AstraCosmeris_
             return CleanTitle(query, "");
         }
 
+        private static string ExtractBrowserQuery(string input)
+        {
+            string query = "";
+            string[] patterns =
+            {
+                @"(?i)\b(?:then\s+)?(?:search|google|look\s+up|web\s+search|search\s+web)\s+(?:for\s+)?(?<query>.+)$",
+                @"(?i)\b(?:tìm\s+kiếm|tim\s+kiem|tìm|tim)\s+(?<query>.+)$"
+            };
+
+            foreach (string pattern in patterns)
+            {
+                Match match = Regex.Match(input, pattern);
+                if (match.Success)
+                {
+                    query = match.Groups["query"].Value;
+                    break;
+                }
+            }
+
+            query = Regex.Replace(query, @"(?i)\b(?:in|on|with|bằng|bang|trên|tren)\s+(?:microsoft\s+edge|edge|browser|trình duyệt|trinh duyet)\b", "");
+            query = Regex.Replace(query, @"(?i)\b(?:for me|giùm tớ|gium to|giúp tớ|giup to|cho tớ|cho to)\b", "");
+            return CleanTitle(query, "");
+        }
+
         private static string ExtractProjectQuery(string input)
         {
             string query = Regex.Replace(input, @"(?i)\b(please\s+)?(inspect|summarize|scan|build|compile)\s+(the\s+)?(project|repo|repository)?\b", "");
@@ -2045,6 +2183,8 @@ namespace AstraCosmeris_
 
         private sealed record UserIntent(UserIntentKind Kind, string Query);
 
+        private sealed record BrowserIntent(BrowserIntentKind Kind, string Query);
+
         private enum FileIntentKind
         {
             Search,
@@ -2071,6 +2211,12 @@ namespace AstraCosmeris_
             List,
             Create,
             Switch
+        }
+
+        private enum BrowserIntentKind
+        {
+            OpenEdge,
+            SearchWeb
         }
 
         private sealed class TimedIntent

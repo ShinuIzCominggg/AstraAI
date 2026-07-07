@@ -39,7 +39,7 @@ namespace AstraCosmeris_
             if (notifyAt <= DateTime.Now.AddMinutes(1))
             {
                 notification.Status = "app-only";
-                notification.Details = "Due too soon for Windows Task Scheduler; in-app radar will handle it while Astra is open.";
+                notification.Details = $"Astra will handle this in-app at {notifyAt:HH:mm} because Windows Task Scheduler needs more than about 1 minute of lead time.";
                 DataManager.Data.ScheduledNotifications.Add(notification);
                 DataManager.SaveData();
                 return notification.Details;

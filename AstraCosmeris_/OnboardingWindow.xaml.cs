@@ -25,10 +25,12 @@ namespace AstraCosmeris_
         {
             DataManager.Data.ApiKey = "";
             DataManager.Data.ApiProvider = "Groq";
-            DataManager.Data.ApiModel = "llama-3.1-8b-instant";
+            DataManager.Data.ApiModel = DataManager.GetDefaultModelForProvider(DataManager.Data.ApiProvider);
+            DataManager.Data.ApiKeysByProvider.Remove(DataManager.Data.ApiProvider);
+            DataManager.Data.ApiModelsByProvider[DataManager.Data.ApiProvider] = DataManager.Data.ApiModel;
 
             DataManager.SaveData();
-            AstraDialogWindow.ShowMessage("Đã bật dùng thử", "Hãy trải nghiệm Astra nhé!");
+            AstraDialogWindow.ShowMessage("Cánh cửa đã mở hé", "Astra sẽ dạo bước với Groq trước. Khi có key riêng, cậu có thể đổi trong Dòng sao AI.");
             this.Close();
         }
 
@@ -41,16 +43,27 @@ namespace AstraCosmeris_
                 return;
             }
 
-            DataManager.Data.ApiKey = key;
-            DataManager.Data.ApiProvider = CboProvider.SelectedIndex switch
+            string provider = CboProvider.SelectedIndex switch
             {
                 1 => "OpenAI",
                 2 => "Gemini",
+                3 => "Claude",
+                4 => "OpenRouter",
+                5 => "Mistral",
+                6 => "DeepSeek",
+                7 => "xAI",
                 _ => "Groq"
             };
+            string model = DataManager.GetDefaultModelForProvider(provider);
+
+            DataManager.Data.ApiKey = key;
+            DataManager.Data.ApiProvider = provider;
+            DataManager.Data.ApiModel = model;
+            DataManager.Data.ApiKeysByProvider[provider] = key;
+            DataManager.Data.ApiModelsByProvider[provider] = model;
 
             DataManager.SaveData();
-            AstraDialogWindow.ShowMessage("Kết nối thành công", "Astra đã sẵn sàng.");
+            AstraDialogWindow.ShowMessage("Dòng sao đã nối", "Astra đã sẵn sàng. Đ-đừng bắt tớ chờ lâu quá đó.");
             this.Close();
         }
     }
