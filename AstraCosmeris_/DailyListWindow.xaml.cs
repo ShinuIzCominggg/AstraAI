@@ -16,7 +16,7 @@ namespace AstraCosmeris_
             InitializeComponent();
             AstraWindowTransitions.EnableSoftClose(this);
             currentDate = date;
-            TxtTitle.Text = $"📅 Ngày {date:dd/MM/yyyy}";
+            TxtTitle.Text = LanguageManager.Format("runtime.date.title", "📅 Date {0:dd/MM/yyyy}", date);
             LoadData();
         }
 
@@ -33,7 +33,7 @@ namespace AstraCosmeris_
             }
             else
             {
-                TxtTasks.Text = "Cậu chưa có công việc nào trong ngày này cả~";
+                TxtTasks.Text = LanguageManager.T("runtime.no_tasks", "There are no tasks for this day yet.");
                 TxtTasks.FontStyle = FontStyles.Italic;
                 TxtTasks.Foreground = System.Windows.Media.Brushes.Gray;
             }
@@ -74,9 +74,15 @@ namespace AstraCosmeris_
         {
             if ((sender as FrameworkElement)?.DataContext is AstraEvent ev)
             {
-                if (AstraDialogWindow.Confirm("Xóa sự kiện?", $"Xóa '{ev.Title}' khỏi lịch? Nếu đây là sự kiện lặp, chuỗi lặp cũng sẽ biến mất.", "Xóa", "Giữ lại"))
+                if (AstraDialogWindow.Confirm(
+                        LanguageManager.TranslateLiteral("Delete event?"),
+                        LanguageManager.Format("runtime.event.delete.body", "Delete '{0}' from the calendar? If it repeats, the whole series will be removed.", ev.Title),
+                        LanguageManager.TranslateLiteral("Delete"),
+                        LanguageManager.TranslateLiteral("Keep")))
                 {
                     // Trảm!
+                    DataManager.Data.CloudConfig.ItemDeleted[$"event:{ev.Id}"] = true;
+                    DataManager.Data.CloudConfig.ItemUpdatedAt[$"event:{ev.Id}"] = DateTime.Now;
                     DataManager.Data.Events.Remove(ev);
                     DataManager.SaveData();
                     LoadData(); // Load lại list ngay lập tức

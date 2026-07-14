@@ -16,8 +16,9 @@ namespace AstraCosmeris_
 
         private void Window_Loaded(object sender, RoutedEventArgs e)
         {
-            Left = SystemParameters.WorkArea.Width - Width;
-            Top = (SystemParameters.WorkArea.Height - Height) / 2;
+            Rect workArea = MonitorWorkAreaHelper.GetWorkArea(parentMain);
+            Left = workArea.Right - Width;
+            Top = workArea.Top + (workArea.Height - Height) / 2;
         }
 
         public FocusAstraWindow(MainWindow main)
@@ -33,21 +34,13 @@ namespace AstraCosmeris_
             // 👉 SỬA BIỆN PHÁP: Tách biệt nạp Pack URI hoặc Ảnh Disk của tủ đồ
             if (string.IsNullOrEmpty(outfit) || outfit == "Default")
             {
-                AstraImage.Source = new BitmapImage(new Uri($"/assets/{state}/{state}.png", UriKind.RelativeOrAbsolute));
+                AstraImage.Source = AssetPathHelper.LoadBitmap($"{state}/{state}.png", 420);
             }
             else
             {
-                string basePath = AppContext.BaseDirectory;
-                string imagePath = Path.Combine(basePath, "assets", state, "wardrobe", outfit, $"{state}_{outfit}.png");
-
-                if (File.Exists(imagePath))
-                {
-                    AstraImage.Source = new BitmapImage(new Uri(imagePath, UriKind.Absolute));
-                }
-                else
-                {
-                    AstraImage.Source = new BitmapImage(new Uri($"/assets/{state}/{state}.png", UriKind.RelativeOrAbsolute));
-                }
+                outfit = AssetPathHelper.NormalizeOutfit(outfit);
+                AstraImage.Source = AssetPathHelper.LoadBitmap($"{state}/wardrobe/{outfit}/{state}_{outfit}.png", 420)
+                    ?? AssetPathHelper.LoadBitmap($"{state}/{state}.png", 420);
             }
         }
 

@@ -11,7 +11,7 @@ namespace AstraCosmeris_
             MessageText.Text = text;
 
             Random rnd = new Random();
-            var workArea = SystemParameters.WorkArea;
+            Rect workArea = MonitorWorkAreaHelper.GetWorkArea(System.Windows.Application.Current.MainWindow);
 
             double safeWidth = this.Width > 0 ? this.Width : 280;
             double safeHeight = this.Height > 0 ? this.Height : 100;

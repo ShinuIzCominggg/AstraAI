@@ -37,9 +37,8 @@ namespace AstraCosmeris_
         {
             try
             {
-                GC.Collect(2, GCCollectionMode.Forced, blocking: true, compacting: true);
-                GC.WaitForPendingFinalizers();
-                GC.Collect(2, GCCollectionMode.Forced, blocking: true, compacting: true);
+                AssetPathHelper.TrimBitmapCache();
+                GC.Collect(2, GCCollectionMode.Optimized, blocking: false, compacting: false);
 
                 using Process process = Process.GetCurrentProcess();
                 SetProcessWorkingSetSize(process.Handle, -1, -1);

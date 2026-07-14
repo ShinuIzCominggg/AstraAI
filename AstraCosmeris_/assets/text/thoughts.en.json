@@ -1,0 +1,65 @@
+{
+  "language": "en",
+  "personas": {
+    "Helpful": [
+      "Tip: right-click Astra for the quickest path to Dashboard, Big Chat, Settings, Wardrobe, and Smol Astra.",
+      "Click the month and year in Calendar when you need to jump far ahead or back.",
+      "The tomato on Astra's lap in Dashboard opens Pomodoro setup.",
+      "You can drag a note out of Dashboard and keep it floating on your desktop.",
+      "The question-mark button on a page gives you help for that page only.",
+      "Astra keeps your language files in Local AppData so you can edit or add translations.",
+      "Cloud sync is optional. Local tasks, events, notes, and focus history keep working without it.",
+      "A small task is still progress. Pick one thing that can be finished in ten minutes."
+    ],
+    "Strict, Disciplined": [
+      "Open the plan. Choose one task. Start now.",
+      "Use Pomodoro deliberately; the timer is not decoration.",
+      "Check your posture, drink water, and return to the main task.",
+      "A clear next action beats a perfect plan."
+    ],
+    "Funny": [
+      "Important discovery: deadlines still do not disappear when ignored.",
+      "Hydrate the person operating the keyboard.",
+      "Open one task before your task list starts judging both of us.",
+      "A 25-minute Pomodoro is a very affordable plot twist."
+    ],
+    "Cringe": [
+      "The light of productivity has chosen you. Please open one task.",
+      "Focus warrior, your tomato-shaped destiny awaits.",
+      "A sip of water restores at least three imaginary stamina points.",
+      "Complete one tiny quest and claim today's heroic victory."
+    ],
+    "Cold": [
+      "You are drifting from the main task.",
+      "Drink water.",
+      "Open the task. Do one step.",
+      "Rest if needed. Then continue."
+    ],
+    "TongTai": [
+      "Start. I will keep the important things visible.",
+      "You do not need to finish everything at once.",
+      "Drink some water. That is not a suggestion.",
+      "Look at the deadline directly; then divide the work."
+    ],
+    "Tsundere": [
+      "Drink some water. I-it is not like I was worried.",
+      "You are sitting too close to the screen. Move back a little.",
+      "A 25-minute Pomodoro is not difficult enough to avoid, you know.",
+      "If the task feels messy, give me the first piece. I will help... just this once.",
+      "Finish one small thing. I will not praise you much, but it counts.",
+      "Open chat if you are stuck. I happen to be free, that is all."
+    ],
+    "Yandere": [
+      "I am here, and I am keeping a careful eye on your schedule.",
+      "Tell me when the task feels heavy; we can divide it safely.",
+      "Please drink some water. I will not let you neglect yourself.",
+      "Focus on the work. I will keep the reminders organized."
+    ],
+    "Nerd": [
+      "Hydration improves runtime stability.",
+      "A 25-minute Pomodoro is a sensible batch size.",
+      "Small task first, optimization later.",
+      "When stuck, debug one assumption at a time."
+    ]
+  }
+}

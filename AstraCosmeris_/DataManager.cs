@@ -4,6 +4,7 @@ using System.Collections.ObjectModel;
 using System.IO;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using System.Text.RegularExpressions;
 
 namespace AstraCosmeris_
 {
@@ -15,6 +16,7 @@ namespace AstraCosmeris_
         public string Type { get; set; } = "Khác";
         public string Location { get; set; } = "";
         public string Repeat { get; set; } = "Không lặp";
+        public DateTime UpdatedAt { get; set; } = DateTime.Now;
     }
 
     public class DailyStat
@@ -25,6 +27,7 @@ namespace AstraCosmeris_
         public int PomodorosStarted { get; set; } = 0;
         public double ScreenTimeMinutes { get; set; } = 0;
         public int TasksCompleted { get; set; } = 0;
+        public DateTime UpdatedAt { get; set; } = DateTime.Now;
     }
 
     public class NotificationConfig
@@ -106,6 +109,128 @@ namespace AstraCosmeris_
         public DateTime StartedAt { get; set; } = DateTime.Now;
         public DateTime? EndedAt { get; set; }
         public bool Completed { get; set; }
+        public string PlanStepId { get; set; } = "";
+        public int BreakMinutes { get; set; } = 5;
+        public int InterruptedCount { get; set; }
+        public int ReturnCount { get; set; }
+        public int FocusSeconds { get; set; }
+        public int NeutralSeconds { get; set; }
+        public int DistractionSeconds { get; set; }
+        public int PointsEarned { get; set; }
+        public string AbandonReason { get; set; } = "";
+        public DateTime UpdatedAt { get; set; } = DateTime.Now;
+    }
+
+    public class PomodoroPlanStep
+    {
+        public string Id { get; set; } = Guid.NewGuid().ToString();
+        public string Title { get; set; } = "";
+        public int EstimateMinutes { get; set; } = 25;
+        public int PlannedPomodoros { get; set; } = 1;
+        public int Priority { get; set; } = 2;
+        public DateTime ScheduledAt { get; set; } = DateTime.Today.AddHours(20);
+        public string Status { get; set; } = "planned";
+        public string MissReason { get; set; } = "";
+        public DateTime? CompletedAt { get; set; }
+        public DateTime UpdatedAt { get; set; } = DateTime.Now;
+    }
+
+    public class PomodoroGoalPlan
+    {
+        public string Id { get; set; } = Guid.NewGuid().ToString();
+        public string Goal { get; set; } = "";
+        public DateTime CreatedAt { get; set; } = DateTime.Now;
+        public DateTime TargetDate { get; set; } = DateTime.Today.AddDays(7);
+        public string Status { get; set; } = "active";
+        public List<PomodoroPlanStep> Steps { get; set; } = new();
+    }
+
+    public class PomodoroActivityRule
+    {
+        public string Id { get; set; } = Guid.NewGuid().ToString();
+        public string MatchType { get; set; } = "title";
+        public string Pattern { get; set; } = "";
+        public string Classification { get; set; } = "neutral";
+        public DateTime UpdatedAt { get; set; } = DateTime.Now;
+    }
+
+    public class PomodoroActivityRecord
+    {
+        public string Id { get; set; } = Guid.NewGuid().ToString();
+        public string SessionId { get; set; } = "";
+        public string ProcessName { get; set; } = "";
+        public string WindowTitle { get; set; } = "";
+        public string ActivityKey { get; set; } = "";
+        public string Classification { get; set; } = "neutral";
+        public int Seconds { get; set; }
+        public bool IsMedia { get; set; }
+        public DateTime DetectedAt { get; set; } = DateTime.Now;
+    }
+
+    public class PomodoroManagerConfig
+    {
+        public int WorkMinutes { get; set; } = 25;
+        public int BreakMinutes { get; set; } = 5;
+        public bool LowResourceMode { get; set; } = true;
+        public bool MonitorActivities { get; set; } = true;
+        public DateTime MinimalFocusUntil { get; set; } = DateTime.MinValue;
+        public int TotalPoints { get; set; }
+        public List<string> FocusAudioKeywords { get; set; } = new()
+        {
+            "lofi", "lo-fi", "white noise", "brown noise", "pink noise", "ambient",
+            "study music", "focus music", "deep focus", "rain sounds", "classical"
+        };
+    }
+
+    public class CloudConfig
+    {
+        public string SupabaseUrl { get; set; } = "";
+        public string ProtectedAnonKey { get; set; } = "";
+        public string ProtectedAccessToken { get; set; } = "";
+        public string ProtectedRefreshToken { get; set; } = "";
+        public string UserId { get; set; } = "";
+        public string Email { get; set; } = "";
+        public DateTime? AccessTokenExpiresAt { get; set; }
+        public DateTime? LastSyncAt { get; set; }
+        public string LastSyncStatus { get; set; } = "";
+        public string LastSyncError { get; set; } = "";
+        public Dictionary<string, DateTime> ItemUpdatedAt { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+        public Dictionary<string, bool> ItemDeleted { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+        public Dictionary<string, string> TaskLineIds { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+
+        [JsonIgnore]
+        public bool IsSignedIn =>
+            !string.IsNullOrWhiteSpace(UserId) &&
+            !string.IsNullOrWhiteSpace(ProtectedAccessToken);
+
+        public string GetAnonKey() => SecretProtector.Unprotect(ProtectedAnonKey);
+        public string GetAccessToken() => SecretProtector.Unprotect(ProtectedAccessToken);
+        public string GetRefreshToken() => SecretProtector.Unprotect(ProtectedRefreshToken);
+
+        public void SetAnonKey(string value) =>
+            ProtectedAnonKey = string.IsNullOrWhiteSpace(value) ? "" : SecretProtector.Protect(value.Trim());
+
+        public void SetAccessToken(string value) =>
+            ProtectedAccessToken = string.IsNullOrWhiteSpace(value) ? "" : SecretProtector.Protect(value.Trim());
+
+        public void SetRefreshToken(string value) =>
+            ProtectedRefreshToken = string.IsNullOrWhiteSpace(value) ? "" : SecretProtector.Protect(value.Trim());
+
+        public void ClearSession()
+        {
+            ProtectedAccessToken = "";
+            ProtectedRefreshToken = "";
+            UserId = "";
+            Email = "";
+            AccessTokenExpiresAt = null;
+        }
+    }
+
+    public class GuidanceConfig
+    {
+        public bool DisableContextualGuides { get; set; }
+        public Dictionary<string, string> TopicStates { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+        public Dictionary<string, DateTime> TopicUpdatedAt { get; set; } = new(StringComparer.OrdinalIgnoreCase);
     }
 
     public class FocusPlan
@@ -144,6 +269,15 @@ namespace AstraCosmeris_
         public double Size { get; set; } = 120.0;
     }
 
+    public class UiConfig
+    {
+        public string DashboardDesign { get; set; } = "Modern";
+        public bool EnableChangingAstraClothes { get; set; }
+        public string WardrobeDesign { get; set; } = "Modern";
+        public string SettingsDesign { get; set; } = "Modern";
+        public string LanguageCode { get; set; } = "en";
+    }
+
     public class AstraDatabase
     {
         public ObservableCollection<Dictionary<string, string>> History { get; set; } = new();
@@ -161,7 +295,7 @@ namespace AstraCosmeris_
         public string ApiModel { get; set; } = "";
         public Dictionary<string, string> ApiModelsByProvider { get; set; } = new(StringComparer.OrdinalIgnoreCase);
 
-        public string SelectedPersona { get; set; } = "Dịu dàng";
+        public string SelectedPersona { get; set; } = "Helpful";
         public string SystemPrompt { get; set; } = "Bạn là Astra, một trợ lý ảo mang tính cách của một cô gái nhút nhát, hướng nội nhưng vô cùng dịu dàng...";
 
         public string CurrentOutfit { get; set; } = "Default";
@@ -176,13 +310,22 @@ namespace AstraCosmeris_
         public List<AgentJobRecord> AgentJobs { get; set; } = new();
         public List<FileEditSnapshot> FileEditSnapshots { get; set; } = new();
         public List<PomodoroSession> PomodoroSessions { get; set; } = new();
+        public List<PomodoroGoalPlan> PomodoroPlans { get; set; } = new();
+        public List<PomodoroActivityRule> PomodoroActivityRules { get; set; } = new();
+        public List<PomodoroActivityRecord> PomodoroActivityRecords { get; set; } = new();
+        public PomodoroManagerConfig PomodoroManagerConfig { get; set; } = new();
         public List<AstraScheduledNotification> ScheduledNotifications { get; set; } = new();
         public FocusPlan FocusPlan { get; set; } = new FocusPlan();
         public string LastOpenedDate { get; set; } = "";
+        public string LocalUserName { get; set; } = "";
+        public bool HasCompletedOnboarding { get; set; }
 
         public NotificationConfig NotiConfig { get; set; } = new NotificationConfig();
         public AgentConfig AgentConfig { get; set; } = new AgentConfig();
         public SmolAstraConfig SmolConfig { get; set; } = new SmolAstraConfig();
+        public UiConfig UiConfig { get; set; } = new UiConfig();
+        public CloudConfig CloudConfig { get; set; } = new CloudConfig();
+        public GuidanceConfig GuidanceConfig { get; set; } = new GuidanceConfig();
     }
 
     public class AstraModelPreset
@@ -195,10 +338,16 @@ namespace AstraCosmeris_
         public string DisplayText => IsCustom
             ? "Custom - write a model id by hand"
             : $"{Name} ({Id}) - {Badge}: {Note}";
+
+        public override string ToString() => DisplayText;
     }
 
     public static class DataManager
     {
+        public const string OnboardingMemoryKey = "HasFinishedOnboarding";
+        public const string TutorialMemoryKey = "HasFinishedTutorial";
+        public const string UserNameMemoryKey = "memory:profile:name";
+        private const string LifecycleMemoryMigrationKey = "__LifecycleMemoryMigrationV1";
         private static readonly object FileLock = new();
         private static readonly JsonSerializerOptions JsonOptions = new() { WriteIndented = true };
 
@@ -320,12 +469,13 @@ namespace AstraCosmeris_
             Data.ApiModel = GetDefaultModelForProvider(Data.ApiProvider);
             Data.ApiModelsByProvider[Data.ApiProvider] = Data.ApiModel;
             Data.ApiKey = Data.ApiKeysByProvider.TryGetValue(Data.ApiProvider, out string? groqKey) ? groqKey : "";
-            Data.SelectedPersona = "Kind, Friendly";
+            Data.SelectedPersona = "Helpful";
             Data.SystemPrompt = "";
             Data.CurrentOutfit = "Default";
             Data.NotiConfig = new NotificationConfig();
             Data.AgentConfig = new AgentConfig();
             Data.SmolConfig = new SmolAstraConfig();
+            Data.UiConfig = new UiConfig();
         }
 
         public static void ResetEverythingForFirstRun()
@@ -406,6 +556,7 @@ namespace AstraCosmeris_
             if (ImportLegacyTasks()) needsSave = true;
             if (ImportLegacySmolSettings()) needsSave = true;
             NormalizeData();
+            if (SynchronizeUserNameMemory()) needsSave = true;
             if (needsSave && HasSavedDatabase) SaveData();
         }
 
@@ -445,9 +596,87 @@ namespace AstraCosmeris_
             SaveData();
         }
 
+        public static void SetUserName(string? name, bool save = true)
+        {
+            NormalizeData();
+            string normalizedName = NormalizeUserName(name);
+            if (string.IsNullOrWhiteSpace(normalizedName))
+            {
+                ClearUserName(save);
+                return;
+            }
+
+            ApplyUserName(normalizedName);
+            Data.Facts[UserNameMemoryKey] = normalizedName;
+            if (save)
+                SaveData();
+        }
+
+        public static bool UpdateMemory(string key, string? value)
+        {
+            string normalizedValue = (value ?? "").Trim();
+            if (string.IsNullOrWhiteSpace(key) ||
+                string.IsNullOrWhiteSpace(normalizedValue) ||
+                key == OnboardingMemoryKey ||
+                key == TutorialMemoryKey)
+            {
+                return false;
+            }
+
+            if (key == UserNameMemoryKey)
+                SetUserName(normalizedValue);
+            else
+            {
+                Data.Facts[key] = normalizedValue;
+                SaveData();
+            }
+
+            return true;
+        }
+
+        public static void RemoveMemory(string key)
+        {
+            if (key == OnboardingMemoryKey)
+                SetOnboardingFinished(false);
+            else if (key == TutorialMemoryKey)
+                ResetTutorialMemory();
+            else if (key == UserNameMemoryKey)
+                ClearUserName(save: false);
+            else
+                Data.Facts.Remove(key);
+
+            SaveData();
+        }
+
+        public static bool HasFinishedOnboarding => Data.Facts.ContainsKey(OnboardingMemoryKey);
+
+        public static void SetOnboardingFinished(bool finished)
+        {
+            if (finished)
+                Data.Facts[OnboardingMemoryKey] = "Astra has completed first-run onboarding with this user.";
+            else
+                Data.Facts.Remove(OnboardingMemoryKey);
+
+            Data.HasCompletedOnboarding = false;
+        }
+
+        public static void ResetTutorialMemory()
+        {
+            Data.Facts.Remove(TutorialMemoryKey);
+            Data.GuidanceConfig.TopicStates.Clear();
+            Data.GuidanceConfig.TopicUpdatedAt.Clear();
+        }
+
+        public static void MarkTutorialFinished()
+        {
+            Data.Facts[TutorialMemoryKey] = "Astra has completed the introductory contextual tutorial with this user.";
+        }
+
         public static void AddChatMessage(string role, string content, string source = "chat", bool save = true)
         {
             NormalizeData();
+            if (string.Equals(role, "user", StringComparison.OrdinalIgnoreCase))
+                TryRememberImportantUserFact(content);
             AstraChatThread thread = EnsureCurrentChatThread();
 
             var message = new AstraChatMessage
@@ -476,6 +705,105 @@ namespace AstraCosmeris_
                 Data.History.RemoveAt(0);
 
             if (save) SaveData();
+        }
+
+        private static void TryRememberImportantUserFact(string? content)
+        {
+            string text = (content ?? "").Trim();
+            if (text.Length < 4 || text.Length > 500)
+                return;
+
+            (string Pattern, string Label, bool IsUserName)[] patterns =
+            {
+                (@"(?i)^\s*(?:please\s+)?remember\s+(?:that\s+)?(.+)$", "Remembered detail", false),
+                (@"(?i)^\s*(?:hãy\s+)?nhớ\s+(?:rằng|là)?\s*(.+)$", "Điều cần nhớ", false),
+                (@"(?i)^\s*(?:my name is|(?:please\s+)?call me)\s+(.+)$", "Name", true),
+                (@"(?i)^\s*(?:(?:tên (?:tôi|tớ|mình)|mình tên) là|(?:hãy\s+)?gọi (?:tôi|tớ|mình) là)\s+(.+)$", "Tên", true),
+                (@"(?i)^\s*my birthday is\s+(.+)$", "Birthday", false),
+                (@"(?i)^\s*sinh nhật (?:của )?(?:tôi|tớ|mình) (?:là|vào)\s+(.+)$", "Sinh nhật", false),
+                (@"(?i)^\s*i (?:prefer|like|love|dislike|hate)\s+(.+)$", "Preference", false),
+                (@"(?i)^\s*(?:tôi|tớ|mình) (?:thích|rất thích|không thích|ghét|ưu tiên)\s+(.+)$", "Sở thích", false)
+            };
+
+            foreach ((string pattern, string label, bool isUserName) in patterns)
+            {
+                Match match = Regex.Match(text, pattern, RegexOptions.CultureInvariant);
+                if (!match.Success)
+                    continue;
+
+                string value = match.Groups[1].Value.Trim().TrimEnd('.', '!', '?');
+                if (value.Length < 2)
+                    return;
+
+                if (isUserName)
+                {
+                    SetUserName(value, save: false);
+                    return;
+                }
+
+                bool alreadyStored = Data.Facts.Any(item =>
+                    item.Key.StartsWith("memory:auto:", StringComparison.OrdinalIgnoreCase) &&
+                    item.Value.EndsWith(value, StringComparison.OrdinalIgnoreCase));
+                if (alreadyStored)
+                    return;
+
+                Data.Facts[$"memory:auto:{Guid.NewGuid():N}"] = $"{label}: {value}";
+                return;
+            }
+        }
+
+        private static string NormalizeUserName(string? name)
+        {
+            string normalized = (name ?? "").Trim();
+            return normalized.Length <= 80 ? normalized : normalized[..80].TrimEnd();
+        }
+
+        private static void ApplyUserName(string name)
+        {
+            Data.LocalUserName = name;
+            AstraUserProfile profile = Data.UserProfiles.First(user => user.Id == Data.CurrentUserId);
+            profile.DisplayName = name;
+            profile.LastActiveAt = DateTime.Now;
+        }
+
+        private static void ClearUserName(bool save)
+        {
+            NormalizeData();
+            Data.Facts.Remove(UserNameMemoryKey);
+            Data.LocalUserName = "";
+            AstraUserProfile profile = Data.UserProfiles.First(user => user.Id == Data.CurrentUserId);
+            profile.DisplayName = "User";
+            profile.LastActiveAt = DateTime.Now;
+            if (save)
+                SaveData();
+        }
+
+        private static bool SynchronizeUserNameMemory()
+        {
+            string factName = Data.Facts.TryGetValue(UserNameMemoryKey, out string? savedName)
+                ? NormalizeUserName(savedName)
+                : "";
+            AstraUserProfile profile = Data.UserProfiles.First(user => user.Id == Data.CurrentUserId);
+            string profileName = profile.DisplayName.Equals("User", StringComparison.OrdinalIgnoreCase)
+                ? ""
+                : NormalizeUserName(profile.DisplayName);
+            string resolvedName = !string.IsNullOrWhiteSpace(factName)
+                ? factName
+                : !string.IsNullOrWhiteSpace(Data.LocalUserName)
+                    ? NormalizeUserName(Data.LocalUserName)
+                    : profileName;
+
+            if (string.IsNullOrWhiteSpace(resolvedName))
+                return Data.Facts.Remove(UserNameMemoryKey);
+
+            bool changed = !Data.Facts.TryGetValue(UserNameMemoryKey, out string? currentFact) ||
+                           !string.Equals(currentFact, resolvedName, StringComparison.Ordinal) ||
+                           !string.Equals(Data.LocalUserName, resolvedName, StringComparison.Ordinal) ||
+                           !string.Equals(profile.DisplayName, resolvedName, StringComparison.Ordinal);
+            Data.Facts[UserNameMemoryKey] = resolvedName;
+            Data.LocalUserName = resolvedName;
+            profile.DisplayName = resolvedName;
+            return changed;
         }
 
         public static AstraChatThread CreateChatThread(string title = "Astra Chat")
@@ -527,10 +855,23 @@ namespace AstraCosmeris_
             }
         }
 
-        public static IEnumerable<Dictionary<string, string>> GetModelHistory(int count)
+        public static IEnumerable<Dictionary<string, string>> GetModelHistory(int? count = null)
         {
             NormalizeData();
-            return Data.History.TakeLast(Math.Max(1, count)).ToList();
+
+            // ChatThreads are persisted independently of the transient History cache. Reading
+            // directly from the active thread lets Astra keep the conversation after a restart.
+            IEnumerable<AstraChatMessage> messages = EnsureCurrentChatThread().Messages;
+            if (count.HasValue)
+                messages = messages.TakeLast(Math.Max(1, count.Value));
+
+            return messages
+                .Select(message => new Dictionary<string, string>
+                {
+                    { "role", string.IsNullOrWhiteSpace(message.Role) ? "assistant" : message.Role },
+                    { "content", message.Content ?? "" }
+                })
+                .ToList();
         }
 
         public static List<AstraChatMessage> SearchChatMessages(string query, int limit = 12)
@@ -617,6 +958,8 @@ namespace AstraCosmeris_
             string today = DateTime.Now.ToString("yyyy-MM-dd");
             if (!Data.Stats.ContainsKey(today)) Data.Stats[today] = new DailyStat();
             Data.Stats[today].PomodorosStarted++;
+            Data.Stats[today].UpdatedAt = DateTime.Now;
+            session.UpdatedAt = DateTime.Now;
 
             SaveData();
             return session.Id;
@@ -630,6 +973,7 @@ namespace AstraCosmeris_
 
             session.Completed = true;
             session.EndedAt = DateTime.Now;
+            session.UpdatedAt = DateTime.Now;
             SaveData();
         }
 
@@ -689,6 +1033,7 @@ namespace AstraCosmeris_
             string today = DateTime.Now.ToString("yyyy-MM-dd");
             if (!Data.Stats.ContainsKey(today)) Data.Stats[today] = new DailyStat();
             Data.Stats[today].DashboardOpens++;
+            Data.Stats[today].UpdatedAt = DateTime.Now;
             SaveData();
         }
 
@@ -795,7 +1140,11 @@ namespace AstraCosmeris_
             Data.ApiProvider = NormalizeProviderName(Data.ApiProvider);
             Data.ApiModel = Data.ApiModel?.Trim() ?? "";
             SyncActiveProviderSettings();
-            Data.SelectedPersona = string.IsNullOrWhiteSpace(Data.SelectedPersona) ? "Dịu dàng" : Data.SelectedPersona;
+            Data.SelectedPersona = string.IsNullOrWhiteSpace(Data.SelectedPersona) ||
+                                   Data.SelectedPersona.Equals("Dịu dàng", StringComparison.OrdinalIgnoreCase) ||
+                                   Data.SelectedPersona.Equals("Kind, Friendly", StringComparison.OrdinalIgnoreCase)
+                ? "Helpful"
+                : Data.SelectedPersona;
             Data.SystemPrompt ??= "";
             Data.CurrentOutfit = string.IsNullOrWhiteSpace(Data.CurrentOutfit) ? "Default" : Data.CurrentOutfit;
             Data.UserProfiles ??= new List<AstraUserProfile>();
@@ -808,22 +1157,101 @@ namespace AstraCosmeris_
             Data.AgentJobs ??= new List<AgentJobRecord>();
             Data.FileEditSnapshots ??= new List<FileEditSnapshot>();
             Data.PomodoroSessions ??= new List<PomodoroSession>();
+            Data.PomodoroPlans ??= new List<PomodoroGoalPlan>();
+            Data.PomodoroActivityRules ??= new List<PomodoroActivityRule>();
+            Data.PomodoroActivityRecords ??= new List<PomodoroActivityRecord>();
+            Data.PomodoroManagerConfig ??= new PomodoroManagerConfig();
             Data.ScheduledNotifications ??= new List<AstraScheduledNotification>();
             Data.FocusPlan ??= new FocusPlan();
             Data.LastOpenedDate ??= "";
+            Data.LocalUserName ??= "";
             Data.NotiConfig ??= new NotificationConfig();
             Data.AgentConfig ??= new AgentConfig();
             Data.SmolConfig ??= new SmolAstraConfig();
+            Data.UiConfig ??= new UiConfig();
+            Data.CloudConfig ??= new CloudConfig();
+            Data.GuidanceConfig ??= new GuidanceConfig();
+            Data.GuidanceConfig.TopicStates = WithStringComparer(Data.GuidanceConfig.TopicStates);
+            Data.GuidanceConfig.TopicUpdatedAt = WithDateComparer(Data.GuidanceConfig.TopicUpdatedAt);
+            Data.CloudConfig.SupabaseUrl = (Data.CloudConfig.SupabaseUrl ?? "").Trim();
+            Data.CloudConfig.ProtectedAnonKey ??= "";
+            Data.CloudConfig.ProtectedAccessToken ??= "";
+            Data.CloudConfig.ProtectedRefreshToken ??= "";
+            Data.CloudConfig.UserId = (Data.CloudConfig.UserId ?? "").Trim();
+            Data.CloudConfig.Email = (Data.CloudConfig.Email ?? "").Trim();
+            Data.CloudConfig.LastSyncStatus ??= "";
+            Data.CloudConfig.LastSyncError ??= "";
+            Data.CloudConfig.ItemUpdatedAt = WithDateComparer(Data.CloudConfig.ItemUpdatedAt);
+            Data.CloudConfig.ItemDeleted = WithBoolComparer(Data.CloudConfig.ItemDeleted);
+            Data.CloudConfig.TaskLineIds = WithStringComparer(Data.CloudConfig.TaskLineIds);
 
             Data.NotiConfig.DurationSeconds = Math.Clamp(Data.NotiConfig.DurationSeconds, 1, 60);
             Data.AgentConfig.ReminderLeadMinutes = Math.Clamp(Data.AgentConfig.ReminderLeadMinutes, 0, 1440);
             Data.AgentConfig.BigChatBackgroundPath ??= "";
+            Data.PomodoroManagerConfig.WorkMinutes = Math.Clamp(Data.PomodoroManagerConfig.WorkMinutes, 1, 240);
+            Data.PomodoroManagerConfig.BreakMinutes = Math.Clamp(Data.PomodoroManagerConfig.BreakMinutes, 0, 60);
+            Data.PomodoroManagerConfig.FocusAudioKeywords ??= new List<string>();
+            Data.UiConfig.DashboardDesign = NormalizeUiDesign(Data.UiConfig.DashboardDesign);
+            Data.UiConfig.WardrobeDesign = NormalizeUiDesign(Data.UiConfig.WardrobeDesign);
+            Data.UiConfig.SettingsDesign = NormalizeUiDesign(Data.UiConfig.SettingsDesign);
+            Data.UiConfig.LanguageCode = NormalizeLanguageCode(Data.UiConfig.LanguageCode);
             Data.SmolConfig.PhysicsMode = Math.Clamp(Data.SmolConfig.PhysicsMode, 0, 2);
             Data.SmolConfig.Speed = Math.Clamp(Data.SmolConfig.Speed, 0.2, 3.0);
             Data.SmolConfig.Acceleration = Math.Clamp(Data.SmolConfig.Acceleration, 0.0, 2.0);
             Data.SmolConfig.MomentumBoost = Math.Clamp(Data.SmolConfig.MomentumBoost, 0.0, 2.0);
             Data.SmolConfig.BoostDurationSeconds = Math.Clamp(Data.SmolConfig.BoostDurationSeconds, 0.0, 12.0);
             Data.SmolConfig.Size = Math.Clamp(Data.SmolConfig.Size, 72.0, 220.0);
+            MigrateLegacyTutorialState();
+            MigrateLifecycleMemories();
+
+            foreach (AstraEvent item in Data.Events)
+            {
+                if (item.UpdatedAt == DateTime.MinValue)
+                    item.UpdatedAt = DateTime.Now;
+            }
+
+            foreach (DailyStat item in Data.Stats.Values)
+            {
+                if (item.UpdatedAt == DateTime.MinValue)
+                    item.UpdatedAt = DateTime.Now;
+            }
+
+            foreach (PomodoroSession item in Data.PomodoroSessions)
+            {
+                item.PlanStepId ??= "";
+                item.AbandonReason ??= "";
+                if (item.UpdatedAt == DateTime.MinValue)
+                    item.UpdatedAt = item.EndedAt ?? item.StartedAt;
+            }
+
+            foreach (PomodoroGoalPlan plan in Data.PomodoroPlans)
+            {
+                plan.Goal ??= "";
+                plan.Status ??= "active";
+                plan.Steps ??= new List<PomodoroPlanStep>();
+                foreach (PomodoroPlanStep step in plan.Steps)
+                {
+                    step.Title ??= "";
+                    step.Status ??= "planned";
+                    step.MissReason ??= "";
+                }
+            }
+
+            foreach (PomodoroActivityRule rule in Data.PomodoroActivityRules)
+            {
+                rule.MatchType ??= "title";
+                rule.Pattern ??= "";
+                rule.Classification ??= "neutral";
+            }
+
+            foreach (PomodoroActivityRecord record in Data.PomodoroActivityRecords)
+            {
+                record.SessionId ??= "";
+                record.ProcessName ??= "";
+                record.WindowTitle ??= "";
+                record.ActivityKey ??= "";
+                record.Classification ??= "neutral";
+            }
 
             if (Data.UserProfiles.Count == 0)
             {
@@ -870,6 +1298,19 @@ namespace AstraCosmeris_
             }
         }
 
+        private static void MigrateLegacyTutorialState()
+        {
+            if (Data.GuidanceConfig.TopicStates.Count > 0) return;
+            if (!Data.Facts.TryGetValue("__TutorialDone", out string? legacyDone)) return;
+            if (!string.Equals(legacyDone, "true", StringComparison.OrdinalIgnoreCase)) return;
+
+            foreach (string topic in new[] { "drag", "chat", "dashboard", "note", "pomodoro" })
+            {
+                Data.GuidanceConfig.TopicStates[topic] = "dismissed";
+                Data.GuidanceConfig.TopicUpdatedAt[topic] = DateTime.Now;
+            }
+        }
+
         private static Dictionary<string, string> WithProviderComparer(Dictionary<string, string>? source)
         {
             var target = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
@@ -884,6 +1325,93 @@ namespace AstraCosmeris_
             }
 
             return target;
+        }
+
+        private static Dictionary<string, DateTime> WithDateComparer(Dictionary<string, DateTime>? source)
+        {
+            var target = new Dictionary<string, DateTime>(StringComparer.OrdinalIgnoreCase);
+            if (source == null) return target;
+
+            foreach (var item in source)
+            {
+                string key = item.Key?.Trim() ?? "";
+                if (!string.IsNullOrWhiteSpace(key))
+                    target[key] = item.Value == DateTime.MinValue ? DateTime.Now : item.Value;
+            }
+
+            return target;
+        }
+
+        private static Dictionary<string, string> WithStringComparer(Dictionary<string, string>? source)
+        {
+            var target = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            if (source == null) return target;
+
+            foreach (var item in source)
+            {
+                string key = item.Key?.Trim() ?? "";
+                string value = item.Value?.Trim() ?? "";
+                if (!string.IsNullOrWhiteSpace(key) && !string.IsNullOrWhiteSpace(value))
+                    target[key] = value;
+            }
+
+            return target;
+        }
+
+        private static Dictionary<string, bool> WithBoolComparer(Dictionary<string, bool>? source)
+        {
+            var target = new Dictionary<string, bool>(StringComparer.OrdinalIgnoreCase);
+            if (source == null) return target;
+
+            foreach (var item in source)
+            {
+                string key = item.Key?.Trim() ?? "";
+                if (!string.IsNullOrWhiteSpace(key))
+                    target[key] = item.Value;
+            }
+
+            return target;
+        }
+
+        public static string NormalizeUiDesign(string? design)
+        {
+            return string.Equals((design ?? "").Trim(), "Classic", StringComparison.OrdinalIgnoreCase)
+                ? "Classic"
+                : "Modern";
+        }
+
+        private static void MigrateLifecycleMemories()
+        {
+            if (Data.Facts.ContainsKey(LifecycleMemoryMigrationKey))
+                return;
+
+            if (Data.HasCompletedOnboarding)
+                Data.Facts[OnboardingMemoryKey] = "Astra has completed first-run onboarding with this user.";
+
+            if (Data.GuidanceConfig.TopicStates.Count > 0 ||
+                Data.Facts.TryGetValue("__TutorialDone", out string? tutorialDone) &&
+                string.Equals(tutorialDone, "true", StringComparison.OrdinalIgnoreCase))
+            {
+                Data.Facts[TutorialMemoryKey] = "Astra has completed the introductory contextual tutorial with this user.";
+            }
+
+            Data.HasCompletedOnboarding = false;
+            Data.Facts[LifecycleMemoryMigrationKey] = DateTime.UtcNow.ToString("O");
+        }
+
+        public static string NormalizeLanguageCode(string? code)
+        {
+            string clean = (code ?? "").Trim();
+            if (clean.Length < 2 || clean.Length > 24)
+                return "en";
+
+            foreach (char c in clean)
+            {
+                if (!char.IsLetterOrDigit(c) && c != '-' && c != '_')
+                    return "en";
+            }
+
+            return clean;
         }
 
         private static void SyncActiveProviderSettings()
@@ -946,6 +1474,9 @@ namespace AstraCosmeris_
             Data.AgentJobs = Data.AgentJobs.OrderByDescending(j => j.RequestedAt).Take(250).OrderBy(j => j.RequestedAt).ToList();
             Data.FileEditSnapshots = Data.FileEditSnapshots.OrderByDescending(s => s.CreatedAt).Take(200).OrderBy(s => s.CreatedAt).ToList();
             Data.PomodoroSessions = Data.PomodoroSessions.OrderByDescending(s => s.StartedAt).Take(500).OrderBy(s => s.StartedAt).ToList();
+            Data.PomodoroPlans = Data.PomodoroPlans.OrderByDescending(p => p.CreatedAt).Take(100).OrderBy(p => p.CreatedAt).ToList();
+            Data.PomodoroActivityRecords = Data.PomodoroActivityRecords.OrderByDescending(r => r.DetectedAt).Take(2500).OrderBy(r => r.DetectedAt).ToList();
+            Data.PomodoroActivityRules = Data.PomodoroActivityRules.OrderByDescending(r => r.UpdatedAt).Take(250).OrderBy(r => r.UpdatedAt).ToList();
             Data.ScheduledNotifications = Data.ScheduledNotifications.OrderByDescending(n => n.CreatedAt).Take(500).OrderBy(n => n.CreatedAt).ToList();
         }
 

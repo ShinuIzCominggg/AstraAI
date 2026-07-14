@@ -1,8 +1,7 @@
 ﻿<Application x:Class="AstraCosmeris_.App"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:local="clr-namespace:AstraCosmeris_"
-             StartupUri="MainWindow.xaml">
+             xmlns:local="clr-namespace:AstraCosmeris_">
     <Application.Resources>
         <SolidColorBrush x:Key="AstraNavyBrush" Color="#2F3273"/>
         <SolidColorBrush x:Key="AstraCreamBrush" Color="#FDF8E2"/>

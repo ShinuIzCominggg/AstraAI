@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
@@ -16,13 +17,14 @@ namespace AstraCosmeris_
         {
             InitializeComponent();
             displayDate = DateTime.Now;
+            ApplyLanguage();
             RenderCalendar();
         }
 
         private void RenderCalendar()
         {
             TxtYear.Text = displayDate.Year.ToString();
-            TxtMonth.Text = displayDate.ToString("MMMM");
+            TxtMonth.Text = displayDate.ToString("MMMM", CalendarCulture);
             DaysGrid.Children.Clear();
 
             DateTime firstDayOfMonth = new DateTime(displayDate.Year, displayDate.Month, 1);
@@ -115,10 +117,10 @@ namespace AstraCosmeris_
                 e.Handled = true;
                 System.Windows.Controls.ContextMenu menu = new System.Windows.Controls.ContextMenu();
 
-                System.Windows.Controls.MenuItem taskItem = new System.Windows.Controls.MenuItem { Header = "📝 Thêm Lịch trình (Task)" };
+                System.Windows.Controls.MenuItem taskItem = new System.Windows.Controls.MenuItem { Header = LanguageManager.TranslateLiteral("📝 Add task") };
                 taskItem.Click += (sender, args) => { new TaskEntryWindow(cellDate).ShowDialog(); RenderCalendar(); };
 
-                System.Windows.Controls.MenuItem eventItem = new System.Windows.Controls.MenuItem { Header = "🎉 Thêm Sự kiện (Event)" };
+                System.Windows.Controls.MenuItem eventItem = new System.Windows.Controls.MenuItem { Header = LanguageManager.TranslateLiteral("🎉 Add event") };
                 eventItem.Click += (sender, args) => { new EventEntryWindow(cellDate).ShowDialog(); RenderCalendar(); };
 
                 menu.Items.Add(taskItem);
@@ -129,7 +131,49 @@ namespace AstraCosmeris_
             return border;
         }
 
-        private void BtnPrev_Click(object sender, RoutedEventArgs e) { displayDate = displayDate.AddMonths(-1); RenderCalendar(); }
-        private void BtnNext_Click(object sender, RoutedEventArgs e) { displayDate = displayDate.AddMonths(1); RenderCalendar(); }
+        private void BtnPrev_Click(object sender, RoutedEventArgs e)
+        {
+            if (displayDate.Year <= 1 && displayDate.Month == 1) return;
+            displayDate = displayDate.AddMonths(-1);
+            RenderCalendar();
+        }
+
+        private void BtnNext_Click(object sender, RoutedEventArgs e)
+        {
+            if (displayDate.Year >= 9999 && displayDate.Month == 12) return;
+            displayDate = displayDate.AddMonths(1);
+            RenderCalendar();
+        }
+
+        private void MonthYearHeader_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+        {
+            var picker = new CalendarJumpWindow(displayDate)
+            {
+                Owner = Window.GetWindow(this)
+            };
+
+            if (picker.ShowDialog() == true)
+            {
+                displayDate = picker.SelectedDate;
+                RenderCalendar();
+            }
+        }
+
+        private CultureInfo CalendarCulture => DataManager.Data.UiConfig.LanguageCode.Equals("vi", StringComparison.OrdinalIgnoreCase)
+            ? CultureInfo.GetCultureInfo("vi-VN")
+            : CultureInfo.GetCultureInfo("en-US");
+
+        private void ApplyLanguage()
+        {
+            string[] names = CalendarCulture.DateTimeFormat.DayNames;
+            TxtMonday.Text = names[1];
+            TxtTuesday.Text = names[2];
+            TxtWednesday.Text = names[3];
+            TxtThursday.Text = names[4];
+            TxtFriday.Text = names[5];
+            TxtSaturday.Text = names[6];
+            TxtSunday.Text = names[0];
+        }
+
     }
 }

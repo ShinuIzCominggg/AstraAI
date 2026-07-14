@@ -15,6 +15,11 @@ namespace AstraCosmeris_
     {
         private static PendingAgentAction? pendingAction;
 
+        private static string Ui(string english, string vietnamese) =>
+            DataManager.Data.UiConfig.LanguageCode.Equals("vi", StringComparison.OrdinalIgnoreCase)
+                ? vietnamese
+                : english;
+
         private static readonly JsonSerializerOptions ToolJsonOptions = new()
         {
             PropertyNameCaseInsensitive = true,
@@ -386,7 +391,9 @@ namespace AstraCosmeris_
             AddTaskLine(intent.DueAt.Date, line);
             string scheduleNote = AstraReminderScheduler.Schedule("Astra reminder", CleanTitle(intent.Title, "Reminder"), intent.DueAt, "reminder");
             DataManager.SaveData();
-            return $"Tớ đã thêm vào Astra Calendar: {CleanTitle(intent.Title, "Reminder")} lúc {intent.DueAt:HH:mm}.\n{scheduleNote}";
+            return Ui(
+                $"Added to Astra Calendar: {CleanTitle(intent.Title, "Reminder")} at {intent.DueAt:HH:mm}.\n{scheduleNote}",
+                $"Tớ đã thêm vào Astra Calendar: {CleanTitle(intent.Title, "Reminder")} lúc {intent.DueAt:HH:mm}.\n{scheduleNote}");
         }
 
         private static string ScheduleTimer(MainWindow parent, int minutes, string title, bool respectAgentSetting)
@@ -403,12 +410,16 @@ namespace AstraCosmeris_
                 AddTaskLine(DateTime.Today, $"{safeTitle} ({start:HH:mm}-{end:HH:mm}, {minutes}m)");
                 DataManager.SaveData();
                 new TomatoTimerWindow(minutes, 0, null, parent, sessionId).Show();
-                return $"Tớ đã thêm vào Astra Calendar và mở timer cà chua {minutes} phút rồi.\n{scheduleNote}";
+                return Ui(
+                    $"Added a {minutes}-minute timer to Astra Calendar and opened the tomato timer.\n{scheduleNote}",
+                    $"Tớ đã thêm vào Astra Calendar và mở timer cà chua {minutes} phút rồi.\n{scheduleNote}");
             }
 
             AddTaskLine(end.Date, $"[{end:HH:mm}] {safeTitle}");
             DataManager.SaveData();
-            return $"Tớ đã thêm vào Astra Calendar lúc {end:HH:mm}. Cài đặt Agent đang tắt tự mở cà chua.\n{scheduleNote}";
+            return Ui(
+                $"Added the timer to Astra Calendar for {end:HH:mm}. Automatic tomato timers are disabled in Agent Settings.\n{scheduleNote}",
+                $"Tớ đã thêm vào Astra Calendar lúc {end:HH:mm}. Cài đặt Agent đang tắt tự mở cà chua.\n{scheduleNote}");
         }
 
         private static bool TryParseTimedIntent(string input, out TimedIntent? intent)
@@ -995,7 +1006,7 @@ namespace AstraCosmeris_
 
             Match match = Regex.Match(input, @"(?i)\breplace\s+[""']?(?<find>.+?)[""']?\s+with\s+[""']?(?<replace>.+?)[""']?\s+in\s+(?:file\s+)?[""']?(?<path>[^""']+\.[A-Za-z0-9]{1,12})[""']?\s*$");
             if (!match.Success)
-                match = Regex.Match(input, @"(?i)(?:thay|sá»­a|sua)\s+[""']?(?<find>.+?)[""']?\s+(?:báº±ng|bang|thanh|to|with)\s+[""']?(?<replace>.+?)[""']?\s+(?:trong|in)\s+(?:file\s+)?[""']?(?<path>[^""']+\.[A-Za-z0-9]{1,12})[""']?\s*$");
+                match = Regex.Match(input, @"(?i)(?:thay|sửa|sua)\s+[""']?(?<find>.+?)[""']?\s+(?:bằng|bang|thanh|to|with)\s+[""']?(?<replace>.+?)[""']?\s+(?:trong|in)\s+(?:file\s+)?[""']?(?<path>[^""']+\.[A-Za-z0-9]{1,12})[""']?\s*$");
             if (!match.Success)
                 return false;
 

@@ -14,7 +14,7 @@
                     <RowDefinition Height="Auto"/>
                     <RowDefinition Height="*"/>
                 </Grid.RowDefinitions>
-                <TextBlock Grid.Row="0" Text="Upcoming events&#x0a;this week" FontSize="32" FontWeight="Bold" 
+                <TextBlock x:Name="TxtUpcomingTitle" Grid.Row="0" Text="Upcoming events&#x0a;this week" FontSize="32" FontWeight="Bold"
                            Foreground="#2F3273" TextAlignment="Center" HorizontalAlignment="Center" Margin="0,0,0,30"/>
 
                 <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Background="Transparent" PanningMode="VerticalOnly">
@@ -30,7 +30,7 @@
                     <RowDefinition Height="*"/>
                 </Grid.RowDefinitions>
                 <StackPanel Grid.Row="0" Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,0,0,30">
-                    <TextBlock Text="Due Dates&#x0a;Urgent" FontSize="32" FontWeight="Bold" Foreground="#2F3273" TextAlignment="Center"/>
+                    <TextBlock x:Name="TxtUrgentTitle" Text="Due Dates&#x0a;Urgent" FontSize="32" FontWeight="Bold" Foreground="#2F3273" TextAlignment="Center"/>
 
                     <TextBlock Text="★" FontSize="65" Foreground="#9FB2D4" VerticalAlignment="Center" Margin="15,-15,0,0"/>
                 </StackPanel>
@@ -39,6 +39,15 @@
                     <StackPanel x:Name="PanelUrgent" Orientation="Vertical" Margin="0,0,10,0"/>
                 </ScrollViewer>
             </Grid>
+        </Border>
+
+        <Border x:Name="EmptyTasksPlaceholder" Grid.ColumnSpan="2" Margin="120,135" Padding="34"
+                Background="#18FFFFFF" BorderBrush="#552F3273" BorderThickness="2" CornerRadius="18"
+                IsHitTestVisible="False" Visibility="Collapsed">
+            <TextBlock x:Name="TxtEmptyTasks" Text="No tasks are due this week.&#x0a;Tasks appear here when their date is close."
+                       Foreground="#2F3273" Opacity="0.62" FontSize="24" FontWeight="SemiBold"
+                       TextAlignment="Center" TextWrapping="Wrap" MaxWidth="500" Margin="20"
+                       HorizontalAlignment="Center" VerticalAlignment="Center"/>
         </Border>
     </Grid>
 </UserControl>

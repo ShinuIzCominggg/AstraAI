@@ -17,22 +17,12 @@
 	</PropertyGroup>
 
 	<ItemGroup>
-		<Resource Include="assets\mad\mad.png" />
-		<Resource Include="assets\pomodoro\timertomato.png" />
-		<Resource Include="assets\pomodoro\todolist_bg.png" />
-		<Resource Include="assets\pomodoro\tomato.png" />
-		<Resource Include="assets\working\working.png" />
-	</ItemGroup>
-
-	<ItemGroup>
+		<None Remove="assets\**\*" />
 		<Content Include="assets\**\*">
 			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+			<CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+			<ExcludeFromSingleFile>true</ExcludeFromSingleFile>
 		</Content>
-		<Content Remove="assets\mad\mad.png" />
-		<Content Remove="assets\pomodoro\timertomato.png" />
-		<Content Remove="assets\pomodoro\todolist_bg.png" />
-		<Content Remove="assets\pomodoro\tomato.png" />
-		<Content Remove="assets\working\working.png" />
 	</ItemGroup>
 
 </Project>

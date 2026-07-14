@@ -21,13 +21,19 @@
                 <Button Content="✖" HorizontalAlignment="Right" Width="40" Background="Transparent" BorderThickness="0" Foreground="White" FontSize="20" Cursor="Hand" Click="BtnClose_Click"/>
             </Grid>
 
-            <TextBox x:Name="TxtTasks" Grid.Row="1" Margin="15,0,15,10" AcceptsReturn="True" TextWrapping="Wrap" 
-                     FontSize="16" Background="Transparent" BorderThickness="0" Foreground="#333"
-                     VerticalScrollBarVisibility="Auto" FontFamily="Segoe UI"/>
+            <Grid Grid.Row="1" Margin="15,0,15,10">
+                <TextBlock x:Name="TxtTaskPlaceholder" Margin="4,2" IsHitTestVisible="False"
+                           Foreground="#882F3273" FontSize="14" TextWrapping="Wrap"
+                           Text="One task per line, for example:&#x0a;Buy groceries&#x0a;+15 Start stretching&#x0a;08:30 Join the meeting&#x0a;[14:00] Submit the report"/>
+                <TextBox x:Name="TxtTasks" AcceptsReturn="True" TextWrapping="Wrap"
+                         FontSize="16" Background="Transparent" BorderThickness="0" Foreground="#333"
+                         VerticalScrollBarVisibility="Auto" FontFamily="Segoe UI"
+                         TextChanged="TxtTasks_TextChanged"/>
+            </Grid>
 
             <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Margin="15,0,15,15">
                 <TextBlock x:Name="TxtStatus" Text="" Foreground="#2F3273" VerticalAlignment="Center" Margin="0,0,10,0" FontSize="14" FontWeight="Bold"/>
-                <Button Content="💾 Lưu Lịch Trình" FontSize="16" FontWeight="Bold" Background="#9FB2D4" Foreground="#2F3273" Padding="15,8" BorderThickness="0" Cursor="Hand" Click="BtnSave_Click">
+                <Button Content="💾 Save Schedule" FontSize="16" FontWeight="Bold" Background="#9FB2D4" Foreground="#2F3273" Padding="15,8" BorderThickness="0" Cursor="Hand" Click="BtnSave_Click">
                     <Button.Resources>
                         <Style TargetType="Border">
                             <Setter Property="CornerRadius" Value="8"/>

@@ -52,7 +52,7 @@ namespace AstraCosmeris_
             Focusable = true;
             WindowStartupLocation = WindowStartupLocation.Manual;
 
-            Rect wa = SystemParameters.WorkArea;
+            Rect wa = MonitorWorkAreaHelper.GetWorkArea(owner);
             Left = wa.Left;
             Top = wa.Top;
             Width = wa.Width;
@@ -148,7 +148,7 @@ namespace AstraCosmeris_
         {
             var text = new TextBlock
             {
-                Text = item.Header,
+                Text = LanguageManager.TranslateLiteral(item.Header),
                 Foreground = new SolidColorBrush(WpfColor.FromRgb(47, 50, 115)),
                 FontWeight = FontWeights.Bold,
                 FontSize = 13,
@@ -362,7 +362,7 @@ namespace AstraCosmeris_
 
         private void Root_PreviewMouseDown(object sender, MouseButtonEventArgs e)
         {
-            if (e.OriginalSource is DependencyObject source && chrome.IsAncestorOf(source))
+            if (e.OriginalSource is DependencyObject source && IsInsideChrome(source))
                 return;
 
             if (!isClosing)
@@ -370,6 +370,39 @@ namespace AstraCosmeris_
                 e.Handled = true;
                 CloseWithAnimation(null);
             }
+        }
+
+        private bool IsInsideChrome(DependencyObject source)
+        {
+            DependencyObject? current = source;
+            while (current != null)
+            {
+                if (ReferenceEquals(current, chrome))
+                    return true;
+
+                current = current switch
+                {
+                    FrameworkContentElement content => content.Parent,
+                    _ => GetVisualOrLogicalParent(current)
+                };
+            }
+
+            return false;
+        }
+
+        private static DependencyObject? GetVisualOrLogicalParent(DependencyObject source)
+        {
+            try
+            {
+                DependencyObject? visualParent = VisualTreeHelper.GetParent(source);
+                if (visualParent != null)
+                    return visualParent;
+            }
+            catch (InvalidOperationException)
+            {
+            }
+
+            return LogicalTreeHelper.GetParent(source);
         }
     }
 }

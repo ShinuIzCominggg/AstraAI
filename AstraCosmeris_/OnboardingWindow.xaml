@@ -1,65 +1,462 @@
-﻿<Window x:Class="AstraCosmeris_.OnboardingWindow"
+<Window x:Class="AstraCosmeris_.OnboardingWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Meet Astra" Height="450" Width="600"
-        WindowStyle="None" AllowsTransparency="True" Background="Transparent"
-        WindowStartupLocation="CenterScreen">
+        xmlns:local="clr-namespace:AstraCosmeris_"
+        Title="Astra Cosmeris"
+        Width="950"
+        Height="630"
+        WindowStyle="None"
+        ResizeMode="NoResize"
+        AllowsTransparency="True"
+        Background="Transparent"
+        ShowInTaskbar="True"
+        WindowStartupLocation="CenterScreen"
+        Loaded="Window_Loaded"
+        Closing="Window_Closing"
+        PreviewKeyDown="Window_PreviewKeyDown">
+    <Window.Resources>
+        <SolidColorBrush x:Key="AstraNavy" Color="#2F3273"/>
+        <SolidColorBrush x:Key="AstraCream" Color="#FAF5DF"/>
 
-    <Border Background="#FDF8E2" CornerRadius="20" BorderBrush="#2F3273" BorderThickness="3" Margin="15" MouseLeftButtonDown="Window_MouseLeftButtonDown">
-        <Border.Effect>
-            <DropShadowEffect BlurRadius="15" Opacity="0.3" ShadowDepth="5"/>
-        </Border.Effect>
+        <Style x:Key="BareButton" TargetType="Button">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+            <Setter Property="HorizontalContentAlignment" Value="Center"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                          VerticalAlignment="{TemplateBinding VerticalContentAlignment}"/>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
 
-        <Grid Margin="20">
-            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Width="450">
-                <TextBlock Text="✨ GẶP ASTRA LẦN ĐẦU ✨" FontSize="22" FontWeight="Heavy" Foreground="#2F3273" HorizontalAlignment="Center" Margin="0,0,0,10"/>
-                <TextBlock Text="Tớ cần một dòng sao để suy nghĩ cùng cậu. Chọn nhà cung cấp, trao chìa khóa, rồi mình mở cánh cửa nhỏ này nhé." FontSize="14" Foreground="#555" TextWrapping="Wrap" TextAlignment="Center" Margin="0,0,0,25"/>
+        <Style x:Key="ChoiceButton" TargetType="Button">
+            <Setter Property="Width" Value="244"/>
+            <Setter Property="Height" Value="90"/>
+            <Setter Property="Padding" Value="24,8"/>
+            <Setter Property="FontSize" Value="23"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="Foreground" Value="#2F3273"/>
+            <Setter Property="Background" Value="#FFF8D7"/>
+            <Setter Property="BorderBrush" Value="#2F3273"/>
+            <Setter Property="BorderThickness" Value="3"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="RenderTransformOrigin" Value="0.5,0.5"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Chrome"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="29"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="Chrome" Property="BorderThickness" Value="4"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="Chrome" Property="Opacity" Value="0.48"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
 
-                <TextBlock Text="Chọn nguồn ma lực AI:" FontWeight="Bold" FontSize="14" Foreground="#2F3273" Margin="0,0,0,5"/>
-                <Border Background="White" CornerRadius="10" BorderBrush="#9FB2D4" BorderThickness="2" Margin="0,0,0,15">
-                    <ComboBox x:Name="CboProvider" FontSize="14" BorderThickness="0" Background="Transparent" Padding="5">
-                        <ComboBoxItem Content="Groq (Nhanh, Miễn phí)"/>
-                        <ComboBoxItem Content="OpenAI (Thông minh, Trả phí)"/>
-                        <ComboBoxItem Content="Gemini (Google, Miễn phí)"/>
-                        <ComboBoxItem Content="Claude (Ấm chữ, giỏi suy luận)"/>
-                        <ComboBoxItem Content="OpenRouter (Nhiều mẫu sao)"/>
-                        <ComboBoxItem Content="Mistral (Châu Âu, gọn mạnh)"/>
-                        <ComboBoxItem Content="DeepSeek (Reasoning tiết kiệm)"/>
-                        <ComboBoxItem Content="xAI Grok (Nhanh và sắc)"/>
-                    </ComboBox>
-                </Border>
+        <Style x:Key="ConversationInput" TargetType="TextBox">
+            <Setter Property="Height" Value="90"/>
+            <Setter Property="Padding" Value="26,18"/>
+            <Setter Property="FontSize" Value="21"/>
+            <Setter Property="Foreground" Value="#2F3273"/>
+            <Setter Property="CaretBrush" Value="#2F3273"/>
+            <Setter Property="Background" Value="#FFF8D7"/>
+            <Setter Property="BorderBrush" Value="#2F3273"/>
+            <Setter Property="BorderThickness" Value="3"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="TextBox">
+                        <Border Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="29">
+                            <ScrollViewer x:Name="PART_ContentHost"
+                                          VerticalAlignment="Center"
+                                          HorizontalScrollBarVisibility="Hidden"
+                                          VerticalScrollBarVisibility="Hidden"/>
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
 
-                <TextBlock Text="Trao API Key của cậu:" FontWeight="Bold" FontSize="14" Foreground="#2F3273" Margin="0,0,0,5"/>
-                <Border Background="White" CornerRadius="10" BorderBrush="#9FB2D4" BorderThickness="2" Margin="0,0,0,25">
-                    <PasswordBox x:Name="TxtApiKey" FontSize="14" Padding="8" BorderThickness="0" Background="Transparent"/>
-                </Border>
+        <Style x:Key="ConversationPassword" TargetType="PasswordBox">
+            <Setter Property="Height" Value="90"/>
+            <Setter Property="Padding" Value="26,18"/>
+            <Setter Property="FontSize" Value="21"/>
+            <Setter Property="Foreground" Value="#2F3273"/>
+            <Setter Property="Background" Value="#FFF8D7"/>
+            <Setter Property="BorderBrush" Value="#2F3273"/>
+            <Setter Property="BorderThickness" Value="2.5"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="PasswordBox">
+                        <Border Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="29">
+                            <ScrollViewer x:Name="PART_ContentHost"
+                                          VerticalAlignment="Center"
+                                          HorizontalScrollBarVisibility="Hidden"
+                                          VerticalScrollBarVisibility="Hidden"/>
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
 
-                <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*"/>
-                        <ColumnDefinition Width="10"/>
-                        <ColumnDefinition Width="*"/>
-                    </Grid.ColumnDefinitions>
+        <Style x:Key="ConversationCombo" TargetType="ComboBox">
+            <Setter Property="Height" Value="90"/>
+            <Setter Property="Padding" Value="26,16"/>
+            <Setter Property="FontSize" Value="21"/>
+            <Setter Property="Foreground" Value="#2F3273"/>
+            <Setter Property="Background" Value="#FFF8D7"/>
+            <Setter Property="BorderBrush" Value="#2F3273"/>
+            <Setter Property="BorderThickness" Value="2.5"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ComboBox">
+                        <Grid>
+                            <ToggleButton x:Name="DropDownToggle"
+                                          HorizontalAlignment="Stretch"
+                                          VerticalAlignment="Stretch"
+                                          HorizontalContentAlignment="Stretch"
+                                          Width="{Binding ActualWidth, RelativeSource={RelativeSource TemplatedParent}}"
+                                          Height="{Binding ActualHeight, RelativeSource={RelativeSource TemplatedParent}}"
+                                          Background="Transparent"
+                                          BorderThickness="0"
+                                          Focusable="False"
+                                          ClickMode="Press"
+                                          IsChecked="{Binding IsDropDownOpen, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}">
+                                <Border Background="{TemplateBinding Background}"
+                                        BorderBrush="{TemplateBinding BorderBrush}"
+                                        BorderThickness="{TemplateBinding BorderThickness}"
+                                        CornerRadius="29"
+                                        Padding="{TemplateBinding Padding}">
+                                    <Grid>
+                                        <ContentPresenter Content="{TemplateBinding SelectionBoxItem}"
+                                                          ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}"
+                                                          VerticalAlignment="Center"
+                                                          HorizontalAlignment="Stretch"
+                                                          TextElement.FontSize="21"/>
+                                        <Path Data="M 0 0 L 7 7 L 14 0"
+                                              Stroke="#2F3273"
+                                              StrokeThickness="3"
+                                              StrokeStartLineCap="Round"
+                                              StrokeEndLineCap="Round"
+                                              HorizontalAlignment="Right"
+                                              VerticalAlignment="Center"
+                                              Margin="0,0,4,0"/>
+                                    </Grid>
+                                </Border>
+                            </ToggleButton>
+                            <Popup x:Name="PART_Popup"
+                                   IsOpen="{TemplateBinding IsDropDownOpen}"
+                                   Placement="Bottom"
+                                   AllowsTransparency="True"
+                                   Focusable="False"
+                                   PopupAnimation="Fade">
+                                <Border MinWidth="{Binding ActualWidth, RelativeSource={RelativeSource TemplatedParent}}"
+                                        MaxHeight="220"
+                                        Margin="0,5,0,0"
+                                        Padding="5"
+                                        Background="#FFFDF3"
+                                        BorderBrush="#2F3273"
+                                        BorderThickness="2"
+                                        CornerRadius="16">
+                                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                                        <StackPanel IsItemsHost="True"/>
+                                    </ScrollViewer>
+                                </Border>
+                            </Popup>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
 
-                    <Button Grid.Column="0" Content="🎁 Dạo bước thử" Padding="10" Background="#FFCDD2" Foreground="#D32F2F" FontWeight="Bold" FontSize="14" BorderThickness="0" Cursor="Hand" Click="BtnTrial_Click">
-                        <Button.Resources>
-                            <Style TargetType="Border">
-                                <Setter Property="CornerRadius" Value="10"/>
-                            </Style>
-                        </Button.Resources>
+        <Style TargetType="ComboBoxItem">
+            <Setter Property="Padding" Value="14,9"/>
+            <Setter Property="Foreground" Value="#2F3273"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ComboBoxItem">
+                        <Border x:Name="ItemChrome" Background="{TemplateBinding Background}" CornerRadius="10" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsHighlighted" Value="True">
+                                <Setter TargetName="ItemChrome" Property="Background" Value="#E8EAF7"/>
+                            </Trigger>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="ItemChrome" Property="Background" Value="#D7DCF2"/>
+                                <Setter Property="FontWeight" Value="Bold"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+
+    <Viewbox x:Name="OnboardingViewbox" Stretch="Uniform">
+        <Border x:Name="OuterShell"
+                Width="950"
+                Height="630"
+                Background="#2F3273"
+                CornerRadius="85">
+            <Border x:Name="InnerShell"
+                    Width="904"
+                    Height="584"
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Center"
+                    Background="#FAF5DF"
+                    CornerRadius="61"
+                    ClipToBounds="True">
+                <Canvas x:Name="OnboardingRoot" Width="878.3" Height="561.3">
+                    <Border x:Name="ChromeDragArea"
+                            Width="760"
+                            Height="62"
+                            Background="Transparent"
+                            Canvas.Left="0"
+                            Canvas.Top="0"
+                            MouseLeftButtonDown="Window_MouseLeftButtonDown"/>
+
+                    <StackPanel x:Name="BrandPanel"
+                                Canvas.Left="34"
+                                Canvas.Top="25"
+                                Orientation="Horizontal"
+                                VerticalAlignment="Center">
+                        <Image Source="{local:AssetImage UI/system.png}" Width="64" Height="64" Stretch="Uniform" Margin="0,0,8,0"/>
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock x:Name="BrandAstra" Text="Astra" Foreground="#2F3273" FontSize="25"/>
+                            <TextBlock x:Name="BrandCosmeris" Text="Cosmeris" Foreground="#2F3273" FontSize="25" Margin="0,-5,0,0"/>
+                        </StackPanel>
+                    </StackPanel>
+
+                    <Button x:Name="BtnClose"
+                            Style="{StaticResource BareButton}"
+                            Width="46"
+                            Height="46"
+                            Canvas.Left="802"
+                            Canvas.Top="20"
+                            Background="Transparent"
+                            BorderThickness="0"
+                            Cursor="Hand"
+                            Click="BtnClose_Click"
+                            ToolTip="Close onboarding">
+                        <Image Source="{local:AssetImage UI/shut.png}" Width="43" Height="43" Stretch="Uniform"/>
                     </Button>
 
-                    <Button Grid.Column="2" Content="🚀 MỞ CÁNH CỬA" Padding="10" Background="#2F3273" Foreground="White" FontWeight="Bold" FontSize="14" BorderThickness="0" Cursor="Hand" Click="BtnStart_Click">
-                        <Button.Resources>
-                            <Style TargetType="Border">
-                                <Setter Property="CornerRadius" Value="10"/>
-                            </Style>
-                        </Button.Resources>
-                    </Button>
-                </Grid>
+                    <Canvas x:Name="TomatoCluster" Width="238" Height="210" Canvas.Left="520" Canvas.Top="-14" IsHitTestVisible="False">
+                        <Image Source="{local:AssetImage pomodoro/tomato.png}" Width="150" Height="150" Canvas.Left="0" Canvas.Top="28" Stretch="Uniform" RenderTransformOrigin="0.5,0.5">
+                            <Image.RenderTransform><RotateTransform Angle="-10"/></Image.RenderTransform>
+                        </Image>
+                        <Image Source="{local:AssetImage pomodoro/tomato.png}" Width="158" Height="158" Canvas.Left="78" Canvas.Top="0" Stretch="Uniform" RenderTransformOrigin="0.5,0.5">
+                            <Image.RenderTransform><RotateTransform Angle="7"/></Image.RenderTransform>
+                        </Image>
+                        <Image Source="{local:AssetImage pomodoro/tomato.png}" Width="154" Height="154" Canvas.Left="78" Canvas.Top="68" Stretch="Uniform" RenderTransformOrigin="0.5,0.5">
+                            <Image.RenderTransform><RotateTransform Angle="-4"/></Image.RenderTransform>
+                        </Image>
+                    </Canvas>
 
-                <Button Content="✖ Thoát cài đặt" Background="Transparent" BorderThickness="0" Foreground="#888" Margin="0,15,0,0" Cursor="Hand" Click="BtnClose_Click"/>
-            </StackPanel>
-        </Grid>
-    </Border>
+                    <Image x:Name="MemoryDecoration"
+                           Source="{local:AssetImage UI/Memory.png}"
+                           Width="230"
+                           Height="230"
+                           Canvas.Left="38"
+                           Canvas.Top="424"
+                           Stretch="Uniform"
+                           IsHitTestVisible="False"
+                           RenderTransformOrigin="0.5,0.5">
+                        <Image.RenderTransform>
+                            <TransformGroup>
+                                <RotateTransform x:Name="MemoryDecorationRotate" Angle="-7"/>
+                                <TranslateTransform x:Name="MemoryDecorationFloat"/>
+                            </TransformGroup>
+                        </Image.RenderTransform>
+                    </Image>
+
+                    <Grid x:Name="SpeechBubblePanel" Width="520" Height="320" Canvas.Left="65" Canvas.Top="98">
+                        <Path x:Name="SpeechBubbleShape"
+                              Data="M 80,20 C 235,-5 430,0 500,68 C 545,112 551,181 520,230 C 505,250 505,261 548,287 C 518,290 487,281 458,262 C 365,310 188,316 85,267 C 24,238 -4,171 23,101 C 35,67 56,38 80,20 Z"
+                              Stretch="Fill"
+                              Fill="#FFFFFF"
+                              Stroke="#111111"
+                              StrokeThickness="3"
+                              StrokeLineJoin="Round"/>
+                        <Grid x:Name="SpeechTextHost" Margin="48,38,70,50">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="*"/>
+                            </Grid.RowDefinitions>
+                            <TextBlock x:Name="SpeechTitle"
+                                       HorizontalAlignment="Center"
+                                       TextAlignment="Center"
+                                       Foreground="#2F3273"
+                                       FontSize="34"
+                                       TextWrapping="Wrap"
+                                       LineHeight="39"/>
+                            <TextBlock x:Name="SpeechBody"
+                                       Grid.Row="1"
+                                       Margin="0,9,0,0"
+                                       HorizontalAlignment="Center"
+                                       VerticalAlignment="Center"
+                                       TextAlignment="Center"
+                                       Foreground="#2F3273"
+                                       FontSize="24"
+                                       TextWrapping="Wrap"
+                                       LineHeight="34"/>
+                        </Grid>
+                    </Grid>
+
+                    <StackPanel x:Name="LanguageChoicesPanel"
+                                Visibility="Collapsed"
+                                Orientation="Horizontal"
+                                Canvas.Left="27"
+                                Canvas.Top="440">
+                        <Button x:Name="BtnEnglish"
+                                Style="{StaticResource ChoiceButton}"
+                                Content="English"
+                                Click="BtnEnglish_Click"
+                                MouseEnter="ChoiceButton_MouseEnter"
+                                MouseLeave="ChoiceButton_MouseLeave"
+                                PreviewMouseLeftButtonDown="ChoiceButton_PreviewMouseLeftButtonDown"
+                                PreviewMouseLeftButtonUp="ChoiceButton_PreviewMouseLeftButtonUp"/>
+                        <Button x:Name="BtnVietnamese"
+                                Style="{StaticResource ChoiceButton}"
+                                Content="Vietnamese"
+                                Margin="18,0,0,0"
+                                Click="BtnVietnamese_Click"
+                                MouseEnter="ChoiceButton_MouseEnter"
+                                MouseLeave="ChoiceButton_MouseLeave"
+                                PreviewMouseLeftButtonDown="ChoiceButton_PreviewMouseLeftButtonDown"
+                                PreviewMouseLeftButtonUp="ChoiceButton_PreviewMouseLeftButtonUp"/>
+                    </StackPanel>
+
+                    <Grid x:Name="NamePanel" Visibility="Collapsed" Width="524" Height="90" Canvas.Left="26" Canvas.Top="440">
+                        <TextBox x:Name="TxtUserName"
+                                 Style="{StaticResource ConversationInput}"
+                                 TextChanged="TxtUserName_TextChanged"/>
+                        <TextBlock x:Name="TxtNamePlaceholder"
+                                    Margin="27,0,0,0"
+                                   VerticalAlignment="Center"
+                                   Foreground="#6D6F91"
+                                    FontSize="20"
+                                   IsHitTestVisible="False"/>
+                    </Grid>
+
+                    <StackPanel x:Name="AiChoicePanel"
+                                Visibility="Collapsed"
+                                Orientation="Horizontal"
+                                 Canvas.Left="27"
+                                 Canvas.Top="440">
+                        <Button x:Name="BtnAiYes"
+                                Style="{StaticResource ChoiceButton}"
+                                Content="Yes"
+                                Click="BtnAiYes_Click"
+                                MouseEnter="ChoiceButton_MouseEnter"
+                                MouseLeave="ChoiceButton_MouseLeave"
+                                PreviewMouseLeftButtonDown="ChoiceButton_PreviewMouseLeftButtonDown"
+                                PreviewMouseLeftButtonUp="ChoiceButton_PreviewMouseLeftButtonUp"/>
+                        <Button x:Name="BtnAiLater"
+                                Style="{StaticResource ChoiceButton}"
+                                Content="Later"
+                                Margin="34,0,0,0"
+                                Click="BtnAiLater_Click"
+                                MouseEnter="ChoiceButton_MouseEnter"
+                                MouseLeave="ChoiceButton_MouseLeave"
+                                PreviewMouseLeftButtonDown="ChoiceButton_PreviewMouseLeftButtonDown"
+                                PreviewMouseLeftButtonUp="ChoiceButton_PreviewMouseLeftButtonUp"/>
+                    </StackPanel>
+
+                    <Canvas x:Name="AiFieldsPanel" Visibility="Collapsed" Width="524" Height="350" Canvas.Left="26" Canvas.Top="155">
+                        <TextBlock x:Name="AiFieldsTitle" Visibility="Collapsed"/>
+                        <TextBlock x:Name="LblProvider" Visibility="Collapsed"/>
+                        <ComboBox x:Name="CboProvider"
+                                  Width="524"
+                                  Height="90"
+                                  Canvas.Left="0"
+                                  Canvas.Top="0"
+                                  Style="{StaticResource ConversationCombo}"
+                                  SelectionChanged="CboProvider_SelectionChanged"/>
+                        <TextBlock x:Name="LblModel" Visibility="Collapsed"/>
+                        <ComboBox x:Name="CboModel" Width="524" Height="90" Canvas.Left="0" Canvas.Top="130" Style="{StaticResource ConversationCombo}"/>
+                        <Grid Width="524" Height="90" Canvas.Left="0" Canvas.Top="260">
+                            <TextBlock x:Name="LblApiKey" Visibility="Collapsed"/>
+                            <PasswordBox x:Name="TxtApiKey"
+                                         Style="{StaticResource ConversationPassword}"
+                                         PasswordChanged="TxtApiKey_PasswordChanged"/>
+                            <TextBlock x:Name="TxtApiPlaceholder"
+                                       Margin="27,0,48,0"
+                                       VerticalAlignment="Center"
+                                       Foreground="#6D6F91"
+                                       FontSize="20"
+                                       TextTrimming="CharacterEllipsis"
+                                       IsHitTestVisible="False"/>
+                        </Grid>
+                    </Canvas>
+
+                    <Canvas x:Name="ClickAstraArcCanvas"
+                            Width="318"
+                            Height="72"
+                            Canvas.Left="555"
+                            Canvas.Top="168"
+                            IsHitTestVisible="False"/>
+
+                    <Button x:Name="AstraNextButton"
+                            Style="{StaticResource BareButton}"
+                            Width="400"
+                            Height="389"
+                            Canvas.Left="491"
+                            Canvas.Top="184"
+                            Background="Transparent"
+                            BorderThickness="0"
+                            Padding="0"
+                            Cursor="Hand"
+                            Click="AstraNextButton_Click"
+                            MouseEnter="AstraNextButton_MouseEnter"
+                            MouseLeave="AstraNextButton_MouseLeave"
+                            PreviewMouseLeftButtonDown="AstraNextButton_PreviewMouseLeftButtonDown"
+                            PreviewMouseLeftButtonUp="AstraNextButton_PreviewMouseLeftButtonUp"
+                            RenderTransformOrigin="0.5,0.78">
+                        <Button.RenderTransform>
+                            <ScaleTransform x:Name="AstraButtonScale" ScaleX="1" ScaleY="1"/>
+                        </Button.RenderTransform>
+                        <Border Width="400"
+                                Height="389"
+                                HorizontalAlignment="Center"
+                                VerticalAlignment="Bottom"
+                                CornerRadius="61"
+                                ClipToBounds="True"
+                                Background="Transparent">
+                            <Image x:Name="AstraImage"
+                                   Source="{local:AssetImage astra.jpg}"
+                                   Stretch="UniformToFill"/>
+                        </Border>
+                    </Button>
+                </Canvas>
+            </Border>
+        </Border>
+    </Viewbox>
 </Window>

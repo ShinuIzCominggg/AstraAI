@@ -4,6 +4,7 @@ using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Media.Imaging;
 
@@ -23,10 +24,26 @@ namespace AstraCosmeris_
         {
             InitializeComponent();
             _main = main;
+            ApplyWardrobeDesign();
 
             // Lấy bộ đồ đang mặc gốc nạp vào Preview
             currentPreviewOutfit = AssetPathHelper.NormalizeOutfit(DataManager.Data.CurrentOutfit);
             LoadPreviewImage(currentPreviewState, currentPreviewOutfit);
+        }
+
+        private void ApplyWardrobeDesign()
+        {
+            bool useClassic = DataManager.NormalizeUiDesign(DataManager.Data.UiConfig.WardrobeDesign) == "Classic";
+            Width = useClassic ? 750 : 860;
+            Height = useClassic ? 500 : 560;
+
+            var brushConverter = new BrushConverter();
+            WardrobeRoot.Background = (System.Windows.Media.Brush)brushConverter.ConvertFromString(useClassic ? "#FDF8E2" : "#2F3273")!;
+            WardrobeRoot.BorderBrush = (System.Windows.Media.Brush)brushConverter.ConvertFromString(useClassic ? "#2F3273" : "#11143F")!;
+            PreviewPanel.Background = (System.Windows.Media.Brush)brushConverter.ConvertFromString(useClassic ? "#F1F5F9" : "#FDF8E2")!;
+            WardrobeTitle.Foreground = (System.Windows.Media.Brush)brushConverter.ConvertFromString(useClassic ? "#2F3273" : "#FDF8E2")!;
+            OutfitsTitle.Foreground = (System.Windows.Media.Brush)brushConverter.ConvertFromString(useClassic ? "#2F3273" : "#FDF8E2")!;
+            WardrobeSubtitle.Visibility = useClassic ? Visibility.Collapsed : Visibility.Visible;
         }
 
         private void Window_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
@@ -124,21 +141,9 @@ namespace AstraCosmeris_
                 targetPath = Path.Combine(AssetPathHelper.AssetsRoot, state, "wardrobe", outfit, $"{state}_{outfit}.png");
             }
 
-            if (AssetPathHelper.IsInsideAssets(targetPath) && File.Exists(targetPath))
-            {
-                var bmp = new BitmapImage();
-                bmp.BeginInit();
-                bmp.UriSource = new Uri(targetPath, UriKind.Absolute);
-                bmp.CacheOption = BitmapCacheOption.OnLoad; // Nạp khẩn cấp lên RAM
-                bmp.EndInit();
-                bmp.Freeze();
-                PreviewImage.Source = bmp;
-            }
-            else
-            {
-                // Gắn Fallback nếu lỡ quên làm ảnh cho bộ này ở state này
-                PreviewImage.Source = null;
-            }
+            PreviewImage.Source = AssetPathHelper.IsInsideAssets(targetPath)
+                ? AssetPathHelper.LoadBitmapFile(targetPath, 520)
+                : null;
         }
 
         // =======================================================
@@ -146,6 +151,15 @@ namespace AstraCosmeris_
         // =======================================================
         private void BtnEquip_Click(object sender, RoutedEventArgs e)
         {
+            if (!DataManager.Data.UiConfig.EnableChangingAstraClothes)
+            {
+                AstraDialogWindow.ShowMessage(
+                    LanguageManager.T("wardrobe.disabled.title", "Wardrobe is disabled"),
+                    LanguageManager.T("wardrobe.disabled.body", "Turn on Enable Changing Astra Clothes in Appearance settings first."));
+                _main.CloseExclusiveWindow();
+                return;
+            }
+
             // 1. Lưu lại vào bộ nhớ Database
             DataManager.Data.CurrentOutfit = AssetPathHelper.NormalizeOutfit(currentPreviewOutfit);
             DataManager.SaveData();
@@ -156,10 +170,17 @@ namespace AstraCosmeris_
             // 3. Thả bong bóng thoại ăn mừng
             _main.ChangeState(PetState.Happy);
             string speech = currentPreviewOutfit == "Default" ? "Tớ về lại bộ mặc định cho thoải mái rồi nha!" : $"Tớ mặc bộ {currentPreviewOutfit} này nhìn có đẹp không?";
-            new SpeechBubble(speech, _main, 4000).Show();
+            SpeechBubble.ShowAttached(speech, _main, 4000);
 
             // 4. Tắt rèm ra về =))
             _main.CloseExclusiveWindow();
+        }
+
+        protected override void OnClosed(EventArgs e)
+        {
+            PreviewImage.Source = null;
+            MemoryOptimizer.TrimSoon();
+            base.OnClosed(e);
         }
     }
 }

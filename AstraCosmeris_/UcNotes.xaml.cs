@@ -20,6 +20,7 @@ namespace AstraCosmeris_
         public double Left { get; set; } = 100;
         public double Top { get; set; } = 100;
         public long OrderIndex { get; set; } = DateTime.Now.Ticks;
+        public DateTime UpdatedAt { get; set; } = DateTime.Now;
     }
 
     public static class NoteManager
@@ -48,12 +49,25 @@ namespace AstraCosmeris_
         private System.Windows.Point startDragPoint;
         private bool isDragging = false;
 
-        public UcNotes() => InitializeComponent();
+        public UcNotes()
+        {
+            InitializeComponent();
+            ApplyLanguage();
+        }
+
+        private void ApplyLanguage()
+        {
+            TxtNotesTitle.Text = LanguageManager.TranslateLiteral("📝 Notes Overview");
+            BtnAddNote.ToolTip = LanguageManager.TranslateLiteral("Create New Note");
+            TxtEmptyNotes.Text = LanguageManager.TranslateLiteral("No notes yet.\nPress + to create the first one.");
+            TxtDropNote.Text = LanguageManager.TranslateLiteral("Drag here to attach 📌");
+        }
 
         private void UserControl_IsVisibleChanged(object sender, DependencyPropertyChangedEventArgs e)
         {
             if ((bool)e.NewValue)
             {
+                ApplyLanguage();
                 System.Windows.Application.Current.Dispatcher.BeginInvoke(new Action(() => LoadNotes()), DispatcherPriority.Background);
             }
         }
@@ -73,6 +87,10 @@ namespace AstraCosmeris_
                     NotesContainer.Children.Add(CreateNoteCard(note));
                 }
             }
+
+            EmptyNotesPlaceholder.Visibility = NotesContainer.Children.Count == 0
+                ? Visibility.Visible
+                : Visibility.Collapsed;
         }
 
         private Border CreateNoteCard(AstraNote noteData)
@@ -88,7 +106,7 @@ namespace AstraCosmeris_
                 FontFamily = new System.Windows.Media.FontFamily("Segoe UI")
             };
 
-            txt.TextChanged += (s, e) => { noteData.Content = txt.Text; NoteManager.SaveNotes(); };
+            txt.TextChanged += (s, e) => { noteData.Content = txt.Text; noteData.UpdatedAt = DateTime.Now; NoteManager.SaveNotes(); };
 
             System.Windows.Controls.Button btnDel = new System.Windows.Controls.Button
             {
@@ -103,8 +121,11 @@ namespace AstraCosmeris_
             };
 
             btnDel.Click += (s, e) => {
+                DataManager.Data.CloudConfig.ItemDeleted[$"note:{noteData.Id}"] = true;
+                DataManager.Data.CloudConfig.ItemUpdatedAt[$"note:{noteData.Id}"] = DateTime.Now;
                 NoteManager.AllNotes.Remove(noteData);
                 NoteManager.SaveNotes();
+                DataManager.SaveData();
                 LoadNotes();
             };
 
@@ -143,8 +164,12 @@ namespace AstraCosmeris_
                 System.Windows.Point currentPoint = e.GetPosition(null);
                 if (Math.Abs(currentPoint.X - startDragPoint.X) > 10 || Math.Abs(currentPoint.Y - startDragPoint.Y) > 10)
                 {
-                    System.Windows.Point screenPos = card.PointToScreen(new System.Windows.Point(0, 0));
-                    noteData.IsFloating = true; noteData.Left = screenPos.X; noteData.Top = screenPos.Y;
+                    System.Windows.Point physicalScreenPos = card.PointToScreen(new System.Windows.Point(0, 0));
+                    Window? owner = Window.GetWindow(card);
+                    System.Windows.Point screenPos = owner == null
+                        ? physicalScreenPos
+                        : MonitorWorkAreaHelper.ScreenPixelsToWpf(owner, physicalScreenPos.X, physicalScreenPos.Y);
+                    noteData.IsFloating = true; noteData.Left = screenPos.X; noteData.Top = screenPos.Y; noteData.UpdatedAt = DateTime.Now;
 
                     card.ReleaseMouseCapture();
                     NoteManager.SaveNotes();
@@ -159,10 +184,11 @@ namespace AstraCosmeris_
 
         private void BtnAddNote_Click(object sender, RoutedEventArgs e)
         {
-            var newNote = new AstraNote { Content = "Ghi chú mới..." };
+            var newNote = new AstraNote { Content = LanguageManager.TranslateLiteral("New note..."), UpdatedAt = DateTime.Now };
             NoteManager.AllNotes.Add(newNote);
             NoteManager.SaveNotes();
             LoadNotes();
         }
+
     }
 }

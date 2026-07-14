@@ -73,24 +73,32 @@ namespace AstraCosmeris_
                     return;
                 }
 
-                string title = isWorking ? "🍅 Hết Pomodoro!" : "☕ Hết giờ nghỉ!";
-                string msg = isWorking ? "Cậu đã làm rất tốt! Muốn nghỉ ngơi hay làm thêm 5 phút?" : "Hết giờ xả hơi rồi! Vào làm việc tiếp thôi!";
+                string title = isWorking
+                    ? LanguageManager.T("runtime.timer.pomodoro_done.title", "🍅 Pomodoro complete!")
+                    : LanguageManager.T("runtime.timer.break_done.title", "☕ Break complete!");
+                string msg = isWorking
+                    ? LanguageManager.T("runtime.timer.pomodoro_done.body", "Great work! Take a break or continue for 5 more minutes?")
+                    : LanguageManager.T("runtime.timer.break_done.body", "Break time is over. Let's get back to work!");
 
                 var notif = new AstraNotificationWindow(
                     title: title,
                     message: msg,
-                    btn1Text: "Cố thêm 5p",
+                    btn1Text: LanguageManager.T("runtime.timer.more", "5 more minutes"),
                     action1: () => {
                         currentSeconds += 300; // Cộng 5 phút
                         isPaused = false;
                         timer.Start();
                         shakeTimer.Start();
                     },
-                    btn2Text: isWorking ? "Nghỉ ngơi" : "Làm việc",
+                    btn2Text: isWorking
+                        ? LanguageManager.T("runtime.timer.break", "Take a break")
+                        : LanguageManager.T("runtime.timer.work", "Work"),
                     action2: () => {
                         isWorking = !isWorking;
                         currentSeconds = isWorking ? workSeconds : breakSeconds;
-                        TxtStatus.Text = isWorking ? "LÀM VIỆC" : "NGHỈ NGƠI";
+                        TxtStatus.Text = isWorking
+                            ? LanguageManager.T("runtime.timer.status.work", "WORKING")
+                            : LanguageManager.T("runtime.timer.status.break", "BREAK");
                         TxtStatus.Foreground = isWorking ? System.Windows.Media.Brushes.White : System.Windows.Media.Brushes.LightGreen;
                         isPaused = false;
                         timer.Start();
@@ -103,6 +111,7 @@ namespace AstraCosmeris_
                             string today = DateTime.Now.ToString("yyyy-MM-dd");
                             if (!DataManager.Data.Stats.ContainsKey(today)) DataManager.Data.Stats[today] = new DailyStat();
                             DataManager.Data.Stats[today].PomodorosCompleted++;
+                            DataManager.Data.Stats[today].UpdatedAt = DateTime.Now;
                             DataManager.SaveData();
                         }
                     }
@@ -127,7 +136,9 @@ namespace AstraCosmeris_
                 if (e.ClickCount == 2 && isWorking)
                 {
                     isPaused = !isPaused;
-                    TxtStatus.Text = isPaused ? "TẠM DỪNG" : "LÀM VIỆC";
+                    TxtStatus.Text = isPaused
+                        ? LanguageManager.T("runtime.timer.status.paused", "PAUSED")
+                        : LanguageManager.T("runtime.timer.status.work", "WORKING");
                 }
                 else if (e.ClickCount != 2)
                 {
@@ -143,7 +154,15 @@ namespace AstraCosmeris_
             this.Close(); // Click chuột phải vào quả cà chua là tắt luôn
         }
 
-        private void Window_MouseMove(object sender, System.Windows.Input.MouseEventArgs e) { if (_isDragging) { System.Windows.Point p = PointToScreen(e.GetPosition(this)); this.Left = p.X - _clickPosition.X; this.Top = p.Y - _clickPosition.Y; } }
+        private void Window_MouseMove(object sender, System.Windows.Input.MouseEventArgs e)
+        {
+            if (!_isDragging) return;
+
+            System.Windows.Point physical = PointToScreen(e.GetPosition(this));
+            System.Windows.Point logical = MonitorWorkAreaHelper.ScreenPixelsToWpf(this, physical.X, physical.Y);
+            this.Left = logical.X - _clickPosition.X;
+            this.Top = logical.Y - _clickPosition.Y;
+        }
         private void Window_MouseUp(object sender, System.Windows.Input.MouseButtonEventArgs e) { if (_isDragging) { _isDragging = false; RootGrid.ReleaseMouseCapture(); } }
     }
 }

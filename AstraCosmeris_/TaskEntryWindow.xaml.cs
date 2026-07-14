@@ -16,7 +16,7 @@ namespace AstraCosmeris_
             InitializeComponent();
             AstraWindowTransitions.EnableSoftClose(this);
             currentDateKey = selectedDate.ToString("yyyy-MM-dd");
-            TxtTitle.Text = $"Lịch trình: {selectedDate:dd/MM/yyyy}";
+            TxtTitle.Text = LanguageManager.Format("runtime.task.title", "Schedule: {0:dd/MM/yyyy}", selectedDate);
             LoadTasks();
         }
 
@@ -24,6 +24,17 @@ namespace AstraCosmeris_
         {
             if (DataManager.Data.Tasks.TryGetValue(currentDateKey, out string? value))
                 TxtTasks.Text = value;
+            UpdatePlaceholder();
+        }
+
+        private void TxtTasks_TextChanged(object sender, System.Windows.Controls.TextChangedEventArgs e) => UpdatePlaceholder();
+
+        private void UpdatePlaceholder()
+        {
+            if (TxtTaskPlaceholder != null)
+                TxtTaskPlaceholder.Visibility = string.IsNullOrWhiteSpace(TxtTasks?.Text)
+                    ? Visibility.Visible
+                    : Visibility.Collapsed;
         }
 
         private async void BtnSave_Click(object sender, RoutedEventArgs e)
@@ -67,9 +78,10 @@ namespace AstraCosmeris_
 
             TxtTasks.Text = string.Join(Environment.NewLine, processedLines);
             DataManager.Data.Tasks[currentDateKey] = TxtTasks.Text;
+            DataManager.Data.CloudConfig.ItemUpdatedAt[$"tasks:{currentDateKey}"] = DateTime.Now;
             DataManager.SaveData();
 
-            TxtStatus.Text = "✅ Đã lưu!";
+            TxtStatus.Text = LanguageManager.T("runtime.saved", "✅ Saved!");
             await Task.Delay(1500);
             TxtStatus.Text = "";
         }

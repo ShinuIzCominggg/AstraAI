@@ -12,6 +12,7 @@ namespace AstraCosmeris_
         public ExitConfirmWindow()
         {
             InitializeComponent();
+            LanguageManager.ApplyToVisualTree(this);
             AstraWindowTransitions.EnableSoftClose(this);
             LoadDynamicImage();
         }
@@ -19,6 +20,7 @@ namespace AstraCosmeris_
         public ExitConfirmWindow(MainWindow main)
         {
             InitializeComponent();
+            LanguageManager.ApplyToVisualTree(this);
             AstraWindowTransitions.EnableSoftClose(this);
             parentMain = main;
             LoadDynamicImage();
@@ -31,21 +33,12 @@ namespace AstraCosmeris_
 
             if (string.IsNullOrEmpty(outfit) || outfit == "Default")
             {
-                AstraImage.Source = new BitmapImage(new Uri($"/assets/{state}/{state}.png", UriKind.RelativeOrAbsolute));
+                AstraImage.Source = AssetPathHelper.LoadBitmap($"{state}/{state}.png", 420);
             }
             else
             {
-                string imagePath = Path.Combine(AssetPathHelper.AssetsRoot, state, "wardrobe", outfit, $"{state}_{outfit}.png");
-
-                if (AssetPathHelper.IsInsideAssets(imagePath) && File.Exists(imagePath))
-                {
-                    AstraImage.Source = new BitmapImage(new Uri(imagePath, UriKind.Absolute));
-                }
-                else
-                {
-                    // Lùi về ảnh nhúng nếu folder bị lỗi file
-                    AstraImage.Source = new BitmapImage(new Uri($"/assets/{state}/{state}.png", UriKind.RelativeOrAbsolute));
-                }
+                AstraImage.Source = AssetPathHelper.LoadBitmap($"{state}/wardrobe/{outfit}/{state}_{outfit}.png", 420)
+                    ?? AssetPathHelper.LoadBitmap($"{state}/{state}.png", 420);
             }
         }
 

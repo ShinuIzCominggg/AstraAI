@@ -1,265 +1,1401 @@
-﻿<Window x:Class="AstraCosmeris_.SettingsWindow"
+<Window x:Class="AstraCosmeris_.SettingsWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Astra Atelier" Height="600" Width="850"
+        xmlns:local="clr-namespace:AstraCosmeris_"
+        Title="Astra Cosmeris Settings"
+        Height="722" Width="1288"
         WindowStyle="None" AllowsTransparency="True" Background="Transparent"
-        WindowStartupLocation="CenterScreen">
+        ResizeMode="NoResize"
+        WindowStartupLocation="CenterScreen"
+        FontFamily="Segoe UI"
+        UseLayoutRounding="True"
+        TextOptions.TextFormattingMode="Display">
 
     <Window.Resources>
-        <Style x:Key="SidebarBtn" TargetType="Button">
+        <FontFamily x:Key="SettingsEnglishFont">pack://siteoforigin:,,,/assets/#Starborn Vietnamese</FontFamily>
+        <DropShadowEffect x:Key="SoftWindowShadow" BlurRadius="20" Opacity="0.16" ShadowDepth="5" Color="#2F3273"/>
+
+        <Style x:Key="CloseButtonStyle" TargetType="Button">
+            <Setter Property="Width" Value="62"/>
+            <Setter Property="Height" Value="62"/>
+            <Setter Property="Padding" Value="8"/>
             <Setter Property="Background" Value="Transparent"/>
-            <Setter Property="Foreground" Value="#FDF8E2"/>
-            <Setter Property="FontSize" Value="16"/>
-            <Setter Property="FontWeight" Value="Bold"/>
-            <Setter Property="Padding" Value="15,12"/>
-            <Setter Property="Margin" Value="10,0"/>
-            <Setter Property="Cursor" Value="Hand"/>
-            <Setter Property="HorizontalContentAlignment" Value="Left"/>
+            <Setter Property="BorderBrush" Value="Transparent"/>
             <Setter Property="BorderThickness" Value="0"/>
-            <Setter Property="Panel.ZIndex" Value="1"/>
-            <EventSetter Event="MouseEnter" Handler="SidebarBtn_MouseEnter"/>
+            <Setter Property="Cursor" Value="Hand"/>
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
-                        <Border x:Name="Bg" Background="{TemplateBinding Background}" CornerRadius="14">
-                            <ContentPresenter Margin="{TemplateBinding Padding}"/>
+                        <Border Background="{TemplateBinding Background}"
+                                RenderTransformOrigin="0.5,0.5">
+                            <Border.RenderTransform>
+                                <ScaleTransform x:Name="CloseScale" ScaleX="1" ScaleY="1"/>
+                            </Border.RenderTransform>
+                            <ContentPresenter Margin="{TemplateBinding Padding}"
+                                              HorizontalAlignment="Center"
+                                              VerticalAlignment="Center"/>
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Bg" Property="Opacity" Value="0.92"/>
+                                <Trigger.EnterActions>
+                                    <BeginStoryboard>
+                                        <Storyboard>
+                                            <DoubleAnimation Storyboard.TargetName="CloseScale" Storyboard.TargetProperty="ScaleX" To="1.1" Duration="0:0:0.12"/>
+                                            <DoubleAnimation Storyboard.TargetName="CloseScale" Storyboard.TargetProperty="ScaleY" To="1.1" Duration="0:0:0.12"/>
+                                        </Storyboard>
+                                    </BeginStoryboard>
+                                </Trigger.EnterActions>
+                                <Trigger.ExitActions>
+                                    <BeginStoryboard>
+                                        <Storyboard>
+                                            <DoubleAnimation Storyboard.TargetName="CloseScale" Storyboard.TargetProperty="ScaleX" To="1" Duration="0:0:0.12"/>
+                                            <DoubleAnimation Storyboard.TargetName="CloseScale" Storyboard.TargetProperty="ScaleY" To="1" Duration="0:0:0.12"/>
+                                        </Storyboard>
+                                    </BeginStoryboard>
+                                </Trigger.ExitActions>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
                 </Setter.Value>
             </Setter>
         </Style>
+
+        <Style x:Key="BackButtonStyle" TargetType="Button">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Foreground" Value="#050505"/>
+            <Setter Property="BorderBrush" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="FontSize" Value="19"/>
+            <Setter Property="FontWeight" Value="Black"/>
+            <Setter Property="FontFamily" Value="Segoe UI"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="HorizontalAlignment" Value="Left"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border Background="{TemplateBinding Background}"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter x:Name="BackContent"
+                                              RenderTransformOrigin="0,0.5"
+                                              HorizontalAlignment="Left"
+                                              VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter Property="Foreground" Value="#2F3273"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="SettingsTile" TargetType="Button">
+            <Setter Property="Width" Value="150"/>
+            <Setter Property="Height" Value="150"/>
+            <Setter Property="Padding" Value="10"/>
+            <Setter Property="Background" Value="#FFF8E6"/>
+            <Setter Property="BorderBrush" Value="#2F3273"/>
+            <Setter Property="BorderThickness" Value="2.3"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Panel.ZIndex" Value="1"/>
+            <Setter Property="HorizontalContentAlignment" Value="Center"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="TileBorder"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="29"
+                                RenderTransformOrigin="0.5,0.5">
+                            <Border.RenderTransform>
+                                <ScaleTransform x:Name="TileScale" ScaleX="1" ScaleY="1"/>
+                            </Border.RenderTransform>
+                            <ContentPresenter Margin="{TemplateBinding Padding}"
+                                              HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                              VerticalAlignment="{TemplateBinding VerticalContentAlignment}"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter Property="Panel.ZIndex" Value="25"/>
+                                <Setter TargetName="TileBorder" Property="Background" Value="#FFF3D1"/>
+                                <Trigger.EnterActions>
+                                    <BeginStoryboard>
+                                        <Storyboard>
+                                            <DoubleAnimation Storyboard.TargetName="TileScale" Storyboard.TargetProperty="ScaleX" To="1.12" Duration="0:0:0.18">
+                                                <DoubleAnimation.EasingFunction>
+                                                    <CubicEase EasingMode="EaseOut"/>
+                                                </DoubleAnimation.EasingFunction>
+                                            </DoubleAnimation>
+                                            <DoubleAnimation Storyboard.TargetName="TileScale" Storyboard.TargetProperty="ScaleY" To="1.12" Duration="0:0:0.18">
+                                                <DoubleAnimation.EasingFunction>
+                                                    <CubicEase EasingMode="EaseOut"/>
+                                                </DoubleAnimation.EasingFunction>
+                                            </DoubleAnimation>
+                                        </Storyboard>
+                                    </BeginStoryboard>
+                                </Trigger.EnterActions>
+                                <Trigger.ExitActions>
+                                    <BeginStoryboard>
+                                        <Storyboard>
+                                            <DoubleAnimation Storyboard.TargetName="TileScale" Storyboard.TargetProperty="ScaleX" To="1" Duration="0:0:0.15"/>
+                                            <DoubleAnimation Storyboard.TargetName="TileScale" Storyboard.TargetProperty="ScaleY" To="1" Duration="0:0:0.15"/>
+                                        </Storyboard>
+                                    </BeginStoryboard>
+                                </Trigger.ExitActions>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="SettingsTileLabel" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="12.5"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="FontFamily" Value="Segoe UI"/>
+            <Setter Property="Foreground" Value="#050505"/>
+            <Setter Property="TextAlignment" Value="Center"/>
+            <Setter Property="HorizontalAlignment" Value="Center"/>
+            <Setter Property="Width" Value="118"/>
+            <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+            <Setter Property="MaxHeight" Value="0"/>
+            <Setter Property="Opacity" Value="0"/>
+            <Setter Property="Margin" Value="0"/>
+            <Setter Property="RenderTransform">
+                <Setter.Value>
+                    <TranslateTransform Y="-5"/>
+                </Setter.Value>
+            </Setter>
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=Button}}" Value="True">
+                    <Setter Property="MaxHeight" Value="30"/>
+                    <Setter Property="Margin" Value="0,8,0,0"/>
+                    <DataTrigger.EnterActions>
+                        <BeginStoryboard>
+                            <Storyboard>
+                                <DoubleAnimation Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.16"/>
+                                <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TranslateTransform.Y)" To="0" Duration="0:0:0.18">
+                                    <DoubleAnimation.EasingFunction>
+                                        <CubicEase EasingMode="EaseOut"/>
+                                    </DoubleAnimation.EasingFunction>
+                                </DoubleAnimation>
+                            </Storyboard>
+                        </BeginStoryboard>
+                    </DataTrigger.EnterActions>
+                    <DataTrigger.ExitActions>
+                        <BeginStoryboard>
+                            <Storyboard>
+                                <DoubleAnimation Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.11"/>
+                                <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TranslateTransform.Y)" To="-5" Duration="0:0:0.11"/>
+                            </Storyboard>
+                        </BeginStoryboard>
+                    </DataTrigger.ExitActions>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+
+        <Style x:Key="SettingsTileLabelHost" TargetType="Border">
+            <Setter Property="Width" Value="118"/>
+            <Setter Property="Height" Value="0"/>
+            <Setter Property="Opacity" Value="0"/>
+            <Setter Property="ClipToBounds" Value="True"/>
+            <Setter Property="Margin" Value="0"/>
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=Button}}" Value="True">
+                    <Setter Property="Margin" Value="0,7,0,0"/>
+                    <DataTrigger.EnterActions>
+                        <BeginStoryboard>
+                            <Storyboard>
+                                <DoubleAnimation Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.16"/>
+                                <DoubleAnimation Storyboard.TargetProperty="Height" To="22" Duration="0:0:0.16"/>
+                            </Storyboard>
+                        </BeginStoryboard>
+                    </DataTrigger.EnterActions>
+                    <DataTrigger.ExitActions>
+                        <BeginStoryboard>
+                            <Storyboard>
+                                <DoubleAnimation Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.11"/>
+                                <DoubleAnimation Storyboard.TargetProperty="Height" To="0" Duration="0:0:0.12"/>
+                            </Storyboard>
+                        </BeginStoryboard>
+                    </DataTrigger.ExitActions>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+
+        <Style x:Key="SettingsTileLabelText" TargetType="TextBlock">
+            <Setter Property="Width" Value="118"/>
+            <Setter Property="FontFamily" Value="Segoe UI"/>
+            <Setter Property="FontSize" Value="12.5"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="Foreground" Value="#050505"/>
+            <Setter Property="TextAlignment" Value="Center"/>
+            <Setter Property="HorizontalAlignment" Value="Center"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
+
+        <Style x:Key="SettingsTileMarqueeText" TargetType="TextBlock" BasedOn="{StaticResource SettingsTileLabelText}">
+            <Setter Property="Width" Value="164"/>
+            <Setter Property="TextAlignment" Value="Left"/>
+            <Setter Property="RenderTransform">
+                <Setter.Value>
+                    <TranslateTransform X="0"/>
+                </Setter.Value>
+            </Setter>
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=Button}}" Value="True">
+                    <DataTrigger.EnterActions>
+                        <BeginStoryboard>
+                            <Storyboard>
+                                <DoubleAnimationUsingKeyFrames Storyboard.TargetProperty="(UIElement.RenderTransform).(TranslateTransform.X)"
+                                                               RepeatBehavior="Forever">
+                                    <LinearDoubleKeyFrame Value="0" KeyTime="0:0:0"/>
+                                    <LinearDoubleKeyFrame Value="0" KeyTime="0:0:1"/>
+                                    <LinearDoubleKeyFrame Value="-56" KeyTime="0:0:2.35"/>
+                                    <DiscreteDoubleKeyFrame Value="124" KeyTime="0:0:2.36"/>
+                                    <LinearDoubleKeyFrame Value="0" KeyTime="0:0:3.85"/>
+                                    <LinearDoubleKeyFrame Value="0" KeyTime="0:0:4.85"/>
+                                </DoubleAnimationUsingKeyFrames>
+                            </Storyboard>
+                        </BeginStoryboard>
+                    </DataTrigger.EnterActions>
+                    <DataTrigger.ExitActions>
+                        <BeginStoryboard>
+                            <Storyboard>
+                                <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TranslateTransform.X)"
+                                                 To="0" Duration="0:0:0.1"/>
+                            </Storyboard>
+                        </BeginStoryboard>
+                    </DataTrigger.ExitActions>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+
+        <Style x:Key="DoodleTitle" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="#050505"/>
+            <Setter Property="FontWeight" Value="Black"/>
+            <Setter Property="FontFamily" Value="{StaticResource SettingsEnglishFont}"/>
+            <Setter Property="FontSize" Value="27"/>
+            <Setter Property="LineStackingStrategy" Value="BlockLineHeight"/>
+            <Setter Property="LineHeight" Value="32"/>
+        </Style>
+
+        <Style x:Key="DoodleLabel" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="#050505"/>
+            <Setter Property="FontWeight" Value="Black"/>
+            <Setter Property="FontFamily" Value="Segoe UI"/>
+            <Setter Property="FontSize" Value="20"/>
+            <Setter Property="Margin" Value="10,8,0,3"/>
+        </Style>
+
+        <Style x:Key="SectionHint" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="#050505"/>
+            <Setter Property="FontFamily" Value="Segoe UI"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="TextWrapping" Value="Wrap"/>
+        </Style>
+
+        <Style x:Key="InputPillBorder" TargetType="Border">
+            <Setter Property="Background" Value="#FFF6CF"/>
+            <Setter Property="BorderBrush" Value="#050505"/>
+            <Setter Property="BorderThickness" Value="2.8"/>
+            <Setter Property="CornerRadius" Value="31"/>
+            <Setter Property="Height" Value="64"/>
+        </Style>
+
+        <Style x:Key="PlainComboBox" TargetType="ComboBox">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderBrush" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Padding" Value="20,0,54,0"/>
+            <Setter Property="FontSize" Value="15"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="FontFamily" Value="Segoe UI"/>
+            <Setter Property="Foreground" Value="#050505"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="Height" Value="58"/>
+            <Setter Property="MaxDropDownHeight" Value="290"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="{x:Type ComboBox}">
+                        <Grid SnapsToDevicePixels="True">
+                            <ToggleButton x:Name="ToggleButton"
+                                          Focusable="False"
+                                          ClickMode="Press"
+                                          IsChecked="{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}">
+                                <ToggleButton.Template>
+                                    <ControlTemplate TargetType="{x:Type ToggleButton}">
+                                        <Border Background="Transparent"/>
+                                    </ControlTemplate>
+                                </ToggleButton.Template>
+                            </ToggleButton>
+                            <ContentPresenter x:Name="ContentSite"
+                                              IsHitTestVisible="False"
+                                              Margin="{TemplateBinding Padding}"
+                                              HorizontalAlignment="Left"
+                                              VerticalAlignment="Center"
+                                              Content="{TemplateBinding SelectionBoxItem}"
+                                              ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}"
+                                              ContentStringFormat="{TemplateBinding SelectionBoxItemStringFormat}"/>
+                            <TextBox x:Name="PART_EditableTextBox"
+                                     Visibility="Hidden"
+                                     IsReadOnly="{TemplateBinding IsReadOnly}"/>
+                            <Popup x:Name="PART_Popup"
+                                   AllowsTransparency="True"
+                                   Focusable="False"
+                                   IsOpen="{TemplateBinding IsDropDownOpen}"
+                                   Placement="Bottom"
+                                   PopupAnimation="Slide">
+                                <Grid MinWidth="{TemplateBinding ActualWidth}" MaxHeight="{TemplateBinding MaxDropDownHeight}">
+                                    <Border Background="#FFF9E7"
+                                            BorderBrush="#050505"
+                                            BorderThickness="2.4"
+                                            CornerRadius="18"
+                                            Padding="6">
+                                        <ScrollViewer CanContentScroll="True">
+                                            <ItemsPresenter/>
+                                        </ScrollViewer>
+                                    </Border>
+                                </Grid>
+                            </Popup>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style TargetType="{x:Type ComboBoxItem}">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Foreground" Value="#050505"/>
+            <Setter Property="FontFamily" Value="Segoe UI"/>
+            <Setter Property="FontSize" Value="15"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="Padding" Value="14,8"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="{x:Type ComboBoxItem}">
+                        <Border x:Name="ItemBorder"
+                                Background="{TemplateBinding Background}"
+                                CornerRadius="12"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsHighlighted" Value="True">
+                                <Setter TargetName="ItemBorder" Property="Background" Value="#FFF3D1"/>
+                            </Trigger>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="ItemBorder" Property="Background" Value="#FFEFB6"/>
+                                <Setter Property="FontWeight" Value="Bold"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="PillTextBox" TargetType="TextBox">
+            <Setter Property="Background" Value="#FFF6CF"/>
+            <Setter Property="BorderBrush" Value="#050505"/>
+            <Setter Property="BorderThickness" Value="2.8"/>
+            <Setter Property="Foreground" Value="#050505"/>
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Padding" Value="20,12"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="TextBox">
+                        <Border Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="28">
+                            <ScrollViewer x:Name="PART_ContentHost" Margin="{TemplateBinding Padding}"/>
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="PillSingleLineTextBox" TargetType="TextBox">
+            <Setter Property="Background" Value="#FFF6CF"/>
+            <Setter Property="BorderBrush" Value="#050505"/>
+            <Setter Property="BorderThickness" Value="2.8"/>
+            <Setter Property="Foreground" Value="#050505"/>
+            <Setter Property="FontFamily" Value="Segoe UI"/>
+            <Setter Property="FontSize" Value="15"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="Padding" Value="18,0"/>
+            <Setter Property="Height" Value="54"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="TextBox">
+                        <Border Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="27">
+                            <Grid>
+                                <ScrollViewer x:Name="PART_ContentHost"
+                                              Margin="{TemplateBinding Padding}"
+                                              VerticalAlignment="Center"/>
+                            </Grid>
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="PillPasswordBox" TargetType="PasswordBox">
+            <Setter Property="Background" Value="#FFF6CF"/>
+            <Setter Property="BorderBrush" Value="#050505"/>
+            <Setter Property="BorderThickness" Value="2.8"/>
+            <Setter Property="Foreground" Value="#050505"/>
+            <Setter Property="FontSize" Value="18"/>
+            <Setter Property="FontWeight" Value="Black"/>
+            <Setter Property="Padding" Value="20,10"/>
+            <Setter Property="Height" Value="64"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="PasswordBox">
+                        <Border Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="31">
+                            <ScrollViewer x:Name="PART_ContentHost" Margin="{TemplateBinding Padding}"/>
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="CheckStyle" TargetType="CheckBox">
+            <Setter Property="Foreground" Value="#050505"/>
+            <Setter Property="FontSize" Value="15"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="Margin" Value="0,0,0,10"/>
+        </Style>
+
+        <Style x:Key="ActionButton" TargetType="Button">
+            <Setter Property="Background" Value="#FFF6CF"/>
+            <Setter Property="Foreground" Value="#050505"/>
+            <Setter Property="BorderBrush" Value="#050505"/>
+            <Setter Property="BorderThickness" Value="2.4"/>
+            <Setter Property="Padding" Value="16,9"/>
+            <Setter Property="FontSize" Value="15"/>
+            <Setter Property="FontWeight" Value="Black"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="ActionBorder"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="22">
+                            <ContentPresenter Margin="{TemplateBinding Padding}"
+                                              HorizontalAlignment="Center"
+                                              VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="ActionBorder" Property="Background" Value="#FFEFB6"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="SaveIconButton" TargetType="Button">
+            <Setter Property="Width" Value="84"/>
+            <Setter Property="Height" Value="84"/>
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="Background" Value="#9FB2D4"/>
+            <Setter Property="BorderBrush" Value="#2F3273"/>
+            <Setter Property="BorderThickness" Value="1.35"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="SaveBorder"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="27">
+                            <ContentPresenter HorizontalAlignment="Center"
+                                              VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="SaveBorder" Property="Background" Value="#AFC0DE"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="SaveBorder" Property="Background" Value="#91A8CF"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="DangerActionButton" TargetType="Button" BasedOn="{StaticResource ActionButton}">
+            <Setter Property="Background" Value="#FFE7EB"/>
+            <Setter Property="BorderBrush" Value="#B00020"/>
+            <Setter Property="Foreground" Value="#8B0018"/>
+            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+            <Setter Property="Margin" Value="0,0,0,12"/>
+        </Style>
     </Window.Resources>
 
-    <Border Background="#FDF8E2" CornerRadius="20" BorderBrush="#2F3273" BorderThickness="2" Margin="10" MouseLeftButtonDown="Window_MouseLeftButtonDown">
-        <Border.Effect>
-            <DropShadowEffect BlurRadius="22" Opacity="0.18" ShadowDepth="5" Color="#2F3273"/>
-        </Border.Effect>
-        <Grid>
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="220"/>
-                <ColumnDefinition Width="*"/>
-            </Grid.ColumnDefinitions>
+    <Border Background="#2F3273"
+            CornerRadius="43"
+            Margin="49,37,49,34"
+            Padding="24"
+            MouseLeftButtonDown="Window_MouseLeftButtonDown"
+            Effect="{StaticResource SoftWindowShadow}">
+        <Border Background="#FFF9E7" CornerRadius="31">
+            <Grid ClipToBounds="False">
+                <Button Grid.ZIndex="50"
+                        HorizontalAlignment="Right"
+                        VerticalAlignment="Top"
+                        Margin="0,12,22,0"
+                        Style="{StaticResource CloseButtonStyle}"
+                        ToolTip="Close"
+                        Click="BtnClose_Click">
+                    <Image Source="{local:AssetImage UI/shut.png}" Width="44" Height="44" Stretch="Uniform"/>
+                </Button>
 
-            <Border Grid.Column="0" Background="#2F3273" BorderBrush="#2F3273" BorderThickness="0,0,1,0" CornerRadius="17,0,0,17">
-                <Grid x:Name="SidebarHost" MouseLeave="SidebarHost_MouseLeave">
-                    <Border x:Name="SidebarBlob" Height="46" Background="#566085" BorderBrush="#FDF8E2" BorderThickness="1" CornerRadius="15" Margin="10,0,10,0" VerticalAlignment="Top" Opacity="0" IsHitTestVisible="False">
-                        <Border.RenderTransform>
-                            <TranslateTransform x:Name="SidebarBlobTranslate" Y="0"/>
-                        </Border.RenderTransform>
-                    </Border>
-                <StackPanel x:Name="SidebarPanel" Margin="0,20,0,0">
-                    <TextBlock Text="Astra Atelier" FontSize="22" FontWeight="Black" Foreground="#FDF8E2" Margin="20,0,0,30"/>
-                    <Button x:Name="BtnTabApi" Content="🌐 Dòng sao AI" Style="{StaticResource SidebarBtn}" Click="MenuBtn_Click"/>
-                    <Button x:Name="BtnTabPersona" Content="🎭 Linh hồn" Style="{StaticResource SidebarBtn}" Click="MenuBtn_Click"/>
-                    <Button x:Name="BtnTabAgent" Content="🤖 Agent" Style="{StaticResource SidebarBtn}" Click="MenuBtn_Click"/>
-                    <Button x:Name="BtnTabMemory" Content="🧠 Trí nhớ" Style="{StaticResource SidebarBtn}" Click="MenuBtn_Click"/>
-                    <Button x:Name="BtnTabNoti" Content="🔔 Thông báo" Style="{StaticResource SidebarBtn}" Click="MenuBtn_Click"/>
-                    <Button x:Name="BtnTabSmol" Content="🤏 Smol Astra" Style="{StaticResource SidebarBtn}" Click="MenuBtn_Click"/>
-                    <Button x:Name="BtnTabSystem" Content="💻 Nền mộng" Style="{StaticResource SidebarBtn}" Click="MenuBtn_Click"/>
-                </StackPanel>
-                </Grid>
-            </Border>
+                <Button x:Name="BtnSettingsHelp" Grid.ZIndex="49"
+                        HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,18,84,0"
+                        Width="42" Height="42" Content="?" FontSize="19" FontWeight="Bold"
+                        Foreground="#2F3273" Background="#FFF8D7" BorderBrush="#2F3273" BorderThickness="2"
+                        Cursor="Hand" ToolTip="Help" Visibility="Collapsed" Click="BtnSettingsHelp_Click">
+                    <Button.Resources><Style TargetType="Border"><Setter Property="CornerRadius" Value="14"/></Style></Button.Resources>
+                </Button>
 
-            <Grid Grid.Column="1" Margin="25">
-                <Button Content="✖" HorizontalAlignment="Right" VerticalAlignment="Top" FontSize="20" FontWeight="Bold" Foreground="#2F3273" Background="Transparent" BorderThickness="0" Cursor="Hand" Click="BtnClose_Click"/>
+                <ScrollViewer x:Name="SettingsHome"
+                              Visibility="Visible"
+                              VerticalScrollBarVisibility="Disabled"
+                              HorizontalScrollBarVisibility="Disabled"
+                              Background="Transparent">
+                    <Canvas Height="603" ClipToBounds="False">
+                        <TextBlock x:Name="TxtSettingsHomeTitle"
+                                   Canvas.Left="27"
+                                   Canvas.Top="23"
+                                   Text="Astra Settings"
+                                   Foreground="#050505"
+                                   FontSize="43"
+                                   FontWeight="Black"
+                                   FontFamily="{StaticResource SettingsEnglishFont}"/>
 
-                <ScrollViewer x:Name="TabApi" Visibility="Visible" Margin="0,40,0,60" VerticalScrollBarVisibility="Auto">
-                    <StackPanel>
-                    <TextBlock Text="Dòng sao AI của Astra" FontSize="24" FontWeight="Bold" Foreground="#2F3273" Margin="0,0,0,10"/>
-                    <TextBlock Text="Chọn nguồn ma lực, rồi để Astra tự giữ riêng chìa khóa và mẫu sao cho từng nhà cung cấp." TextWrapping="Wrap" Foreground="#566085" Margin="0,0,0,18"/>
+                        <Button x:Name="BtnTabApi" Canvas.Left="38" Canvas.Top="116" Style="{StaticResource SettingsTile}" Click="MenuBtn_Click" ToolTip="AI Settings">
+                            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                                <Image Source="{local:AssetImage UI/AI.png}" Width="66" Height="66" Stretch="Uniform"/>
+                                <Border Style="{StaticResource SettingsTileLabelHost}">
+                                    <TextBlock Text="AI Settings" Style="{StaticResource SettingsTileLabelText}"/>
+                                </Border>
+                            </StackPanel>
+                        </Button>
 
-                    <TextBlock Text="Nhà cung cấp:" FontWeight="Bold" Margin="0,0,0,5"/>
-                    <ComboBox x:Name="CboProvider" FontSize="15" Padding="5" SelectionChanged="CboProvider_SelectionChanged" Margin="0,0,0,15">
-                        <ComboBoxItem Content="Groq"/>
-                        <ComboBoxItem Content="OpenAI"/>
-                        <ComboBoxItem Content="Gemini"/>
-                        <ComboBoxItem Content="Claude"/>
-                        <ComboBoxItem Content="Ollama"/>
-                        <ComboBoxItem Content="OpenRouter"/>
-                        <ComboBoxItem Content="Mistral"/>
-                        <ComboBoxItem Content="DeepSeek"/>
-                        <ComboBoxItem Content="xAI"/>
-                    </ComboBox>
+                        <Button x:Name="BtnTabAgent" Canvas.Left="202" Canvas.Top="116" Style="{StaticResource SettingsTile}" Click="MenuBtn_Click" ToolTip="Agent">
+                            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                                <Image Source="{local:AssetImage UI/Agent.png}" Width="70" Height="70" Stretch="Uniform"/>
+                                <Border Style="{StaticResource SettingsTileLabelHost}">
+                                    <TextBlock Text="Agent" Style="{StaticResource SettingsTileLabelText}"/>
+                                </Border>
+                            </StackPanel>
+                        </Button>
 
-                    <TextBlock Text="Mẫu sao suy nghĩ:" FontWeight="Bold" Margin="0,0,0,5"/>
-                    <ComboBox x:Name="CboModelPreset" FontSize="14" Padding="6" Margin="0,0,0,8"
-                              DisplayMemberPath="DisplayText" SelectionChanged="CboModelPreset_SelectionChanged"/>
-                    <TextBlock x:Name="TxtModelHint" TextWrapping="Wrap" FontSize="12" Foreground="#566085" Margin="0,0,0,12"/>
+                        <Button x:Name="BtnTabAppearance" Canvas.Left="38" Canvas.Top="273" Style="{StaticResource SettingsTile}" Click="MenuBtn_Click" ToolTip="Appearance">
+                            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                                <Image Source="{local:AssetImage UI/paint.png}" Width="74" Height="74" Stretch="Uniform"/>
+                                <Border Style="{StaticResource SettingsTileLabelHost}">
+                                    <TextBlock Text="Appearance" Style="{StaticResource SettingsTileLabelText}"/>
+                                </Border>
+                            </StackPanel>
+                        </Button>
 
-                    <TextBlock x:Name="TxtCustomModelLabel" Text="Mã model riêng:" FontWeight="Bold" Margin="0,0,0,5" Visibility="Collapsed"/>
-                    <TextBox x:Name="TxtModel" FontSize="15" Padding="8" Margin="0,0,0,15" Visibility="Collapsed" TextChanged="TxtModel_TextChanged"/>
+                        <Button x:Name="BtnTabPersona" Canvas.Left="202" Canvas.Top="273" Style="{StaticResource SettingsTile}" Click="MenuBtn_Click" ToolTip="Persona">
+                            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                                <Image Source="{local:AssetImage UI/hoodie.png}" Width="76" Height="76" Stretch="Uniform" Opacity="0.65"/>
+                                <Border Style="{StaticResource SettingsTileLabelHost}">
+                                    <TextBlock Text="Persona" Style="{StaticResource SettingsTileLabelText}"/>
+                                </Border>
+                            </StackPanel>
+                        </Button>
 
-                    <TextBlock Text="API Key (ẩn khi nhập):" FontWeight="Bold" Margin="0,0,0,5"/>
-                    <PasswordBox x:Name="TxtApiKey" FontSize="15" Padding="8" Margin="0,0,0,6"/>
-                    <TextBlock Text="Mỗi nhà cung cấp có chìa khóa riêng. Đổi sang Gemini rồi quay lại Groq, chìa cũ vẫn nằm trong hộp sao của Groq." FontSize="12" Foreground="#566085" Margin="0,0,0,15" TextWrapping="Wrap"/>
-                    </StackPanel>
+                        <Button x:Name="BtnTabNoti" Canvas.Left="366" Canvas.Top="273" Style="{StaticResource SettingsTile}" Click="MenuBtn_Click" ToolTip="Notifications">
+                            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                                <Image Source="{local:AssetImage UI/Notification.png}" Width="72" Height="72" Stretch="Uniform"/>
+                                <Border Style="{StaticResource SettingsTileLabelHost}">
+                                    <TextBlock Text="Notifications" Style="{StaticResource SettingsTileLabelText}"/>
+                                </Border>
+                            </StackPanel>
+                        </Button>
+
+                        <Button x:Name="BtnTabMemory" Canvas.Left="38" Canvas.Top="430" Style="{StaticResource SettingsTile}" Click="MenuBtn_Click" ToolTip="Memory">
+                            <Grid Width="128" Height="128" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                <Image Source="{local:AssetImage UI/Memory.png}" Width="118" Height="118" Stretch="Uniform"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,-4,0,10"/>
+                                <Border Style="{StaticResource SettingsTileLabelHost}"
+                                        VerticalAlignment="Bottom"
+                                        HorizontalAlignment="Center">
+                                    <TextBlock Text="Memory" Style="{StaticResource SettingsTileLabelText}"/>
+                                </Border>
+                            </Grid>
+                        </Button>
+
+                        <Button x:Name="BtnTabSmol" Canvas.Left="202" Canvas.Top="430" Style="{StaticResource SettingsTile}" Click="MenuBtn_Click" ToolTip="Smol Astra">
+                            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                                <Image Source="{local:AssetImage rolling/rolling.png}" Width="78" Height="78" Stretch="Uniform"/>
+                                <Border Style="{StaticResource SettingsTileLabelHost}">
+                                    <TextBlock Text="Smol Astra" Style="{StaticResource SettingsTileLabelText}"/>
+                                </Border>
+                            </StackPanel>
+                        </Button>
+
+                        <Button x:Name="BtnTabSystem" Canvas.Left="366" Canvas.Top="430" Style="{StaticResource SettingsTile}" Click="MenuBtn_Click" ToolTip="System">
+                            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                                <Image Source="{local:AssetImage UI/system.png}" Width="76" Height="76" Stretch="Uniform"/>
+                                <Border Style="{StaticResource SettingsTileLabelHost}">
+                                    <TextBlock Text="System" Style="{StaticResource SettingsTileLabelText}"/>
+                                </Border>
+                            </StackPanel>
+                        </Button>
+
+                        <Button x:Name="BtnTabCloud" Canvas.Left="530" Canvas.Top="430" Style="{StaticResource SettingsTile}" Click="MenuBtn_Click" ToolTip="Account Cloud">
+                            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                                <Image Source="{local:AssetImage UI/send.png}" Width="76" Height="76" Stretch="Uniform"/>
+                                <Border Style="{StaticResource SettingsTileLabelHost}">
+                                    <TextBlock Text="Account Cloud" Style="{StaticResource SettingsTileLabelText}"/>
+                                </Border>
+                            </StackPanel>
+                        </Button>
+
+                        <Canvas Canvas.Left="378" Canvas.Top="33" Width="430" Height="250" IsHitTestVisible="False">
+                            <Path Fill="#FFFFFFFF"
+                                  Stroke="#050505"
+                                  StrokeThickness="3"
+                                  Data="M48,117 C49,45 126,10 226,6 C325,2 392,44 401,112 C407,154 386,179 366,199 C381,218 402,231 420,235 C390,243 352,236 324,217 C273,235 203,244 139,232 C77,221 44,181 48,117 Z"/>
+                            <TextBlock Canvas.Left="93" Canvas.Top="87"
+                                       Width="235"
+                                       Text="Pick an icon, and I will open that settings page."
+                                       TextWrapping="Wrap"
+                                       TextAlignment="Center"
+                                       FontFamily="Segoe UI"
+                                       FontSize="17"
+                                       FontWeight="Black"
+                                       Foreground="#050505"
+                                       RenderTransformOrigin="0.5,0.5">
+                                <TextBlock.RenderTransform>
+                                    <RotateTransform Angle="-9"/>
+                                </TextBlock.RenderTransform>
+                            </TextBlock>
+                        </Canvas>
+
+                        <Grid Canvas.Left="650" Canvas.Top="117" Width="420" Height="420" IsHitTestVisible="False">
+                            <Image Source="{local:AssetImage sitting/sitting.png}" Stretch="Uniform" RenderTransformOrigin="0.5,0.5">
+                                <Image.RenderTransform>
+                                    <ScaleTransform ScaleX="-1" ScaleY="1"/>
+                                </Image.RenderTransform>
+                            </Image>
+                        </Grid>
+                    </Canvas>
                 </ScrollViewer>
 
-                <StackPanel x:Name="TabPersona" Visibility="Collapsed" Margin="0,40,0,0">
-                    <TextBlock Text="Linh hồn và giọng nói" FontSize="24" FontWeight="Bold" Foreground="#2F3273" Margin="0,0,0,20"/>
+                <Grid x:Name="TabCloud"
+                      Visibility="Collapsed"
+                      Background="Transparent"
+                      Margin="29,23,64,86">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="126"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
 
-                    <TextBlock Text="Tính cách có sẵn:" FontWeight="Bold" Margin="0,0,0,6"/>
-                    <ComboBox x:Name="CboPersona" FontSize="16" Padding="10" SelectionChanged="CboPersona_SelectionChanged" Margin="0,0,0,14">
-                        <ComboBoxItem Content="Custom"/>
-                        <ComboBoxItem Content="Kind, Friendly"/>
-                        <ComboBoxItem Content="Strict, Disciplined"/>
-                        <ComboBoxItem Content="Funny (như bạn thân)"/>
-                        <ComboBoxItem Content="Cringe"/>
-                        <ComboBoxItem Content="Cold"/>
-                        <ComboBoxItem Content="Tổng tài lạnh lùng mà quan tâm"/>
-                        <ComboBoxItem>
-                            <TextBlock>
-                                <Run Text="Tsundere" TextDecorations="Strikethrough"/>
-                            </TextBlock>
-                        </ComboBoxItem>
-                        <ComboBoxItem Content="Yandere"/>
-                        <ComboBoxItem Content="🤓 Nerd"/>
-                    </ComboBox>
+                    <Grid Grid.Row="0">
+                        <Button VerticalAlignment="Top" Style="{StaticResource BackButtonStyle}" Click="BtnHome_Click" Content="&lt;&lt; BACK TO HOME"/>
+                        <StackPanel Orientation="Horizontal" Margin="21,44,0,0">
+                            <Image Source="{local:AssetImage UI/send.png}" Width="62" Height="62" Margin="0,0,20,0" Stretch="Uniform"/>
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock x:Name="TxtCloudTitle" Text="Account Cloud" Style="{StaticResource DoodleTitle}"/>
+                                <TextBlock Text="Connect Astra Desktop and AstraLite to the same Supabase project."
+                                           Style="{StaticResource SectionHint}" Width="850" Margin="2,2,0,0"/>
+                            </StackPanel>
+                        </StackPanel>
+                    </Grid>
 
-                    <TextBlock Text="System prompt hiện tại:" FontWeight="Bold" Margin="0,0,0,6"/>
-                    <TextBox x:Name="TxtCustomPersona" Height="300" TextWrapping="Wrap" AcceptsReturn="True"
-                             VerticalScrollBarVisibility="Auto" FontSize="14" Padding="10"
-                             Margin="0,0,0,15" Background="#FFFDF4" BorderBrush="#2F3273"
-                             TextChanged="TxtCustomPersona_TextChanged"
-                             Text="Nhập System Prompt của cậu vào đây..."/>
-                </StackPanel>
+                    <Grid Grid.Row="1" Margin="22,0,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="1.05*"/>
+                            <ColumnDefinition Width="0.95*"/>
+                        </Grid.ColumnDefinitions>
 
-                <StackPanel x:Name="TabMemory" Visibility="Collapsed" Margin="0,40,0,0">
-                    <TextBlock Text="Trí nhớ của Astra" FontSize="24" FontWeight="Bold" Foreground="#2F3273" Margin="0,0,0,20"/>
-                    <TextBlock Text="Những mẩu nhớ đang được lưu lại:" Margin="0,0,0,10"/>
-                    <ListView x:Name="ListFacts" Height="300" BorderThickness="1" BorderBrush="#2F3273" Background="#FFFDF4">
-                        <ListView.ItemTemplate>
-                            <DataTemplate>
-                                <Grid Margin="5" Width="520">
+                        <StackPanel Grid.Column="0" Margin="0,0,18,0">
+                            <TextBlock Text="Supabase URL" Style="{StaticResource DoodleLabel}" Margin="10,0,0,2"/>
+                            <TextBox x:Name="TxtCloudUrl" Style="{StaticResource PillSingleLineTextBox}" Height="56"/>
+
+                            <TextBlock Text="Anon Key" Style="{StaticResource DoodleLabel}" Margin="10,12,0,2"/>
+                            <PasswordBox x:Name="TxtCloudAnonKey" Style="{StaticResource PillPasswordBox}" Height="56"/>
+
+                            <Button Style="{StaticResource ActionButton}" Width="230" Height="54" HorizontalAlignment="Left" Margin="0,18,0,0" Click="BtnCloudSave_Click">
+                                <StackPanel Orientation="Horizontal">
+                                    <Image Source="{local:AssetImage UI/save.png}" Width="30" Height="30" Margin="0,0,10,0"/>
+                                    <TextBlock Text="SAVE CLOUD" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </Button>
+                        </StackPanel>
+
+                        <Border Grid.Column="1" Background="#FFF6CF" BorderBrush="#050505" BorderThickness="2.8" CornerRadius="31" Padding="22">
+                            <StackPanel>
+                                <TextBlock Text="Email" Style="{StaticResource DoodleLabel}" FontSize="19" Margin="0,0,0,2"/>
+                                <TextBox x:Name="TxtCloudEmail" Style="{StaticResource PillSingleLineTextBox}" Height="50"/>
+
+                                <TextBlock Text="Password" Style="{StaticResource DoodleLabel}" FontSize="19" Margin="0,10,0,2"/>
+                                <PasswordBox x:Name="TxtCloudPassword" Style="{StaticResource PillPasswordBox}" Height="50"/>
+
+                                <WrapPanel Margin="0,16,0,0">
+                                    <Button Style="{StaticResource ActionButton}" Width="126" Height="48" Margin="0,0,8,8" Click="BtnCloudSignIn_Click">
+                                        <TextBlock Text="SIGN IN"/>
+                                    </Button>
+                                    <Button Style="{StaticResource ActionButton}" Width="126" Height="48" Margin="0,0,8,8" Click="BtnCloudSignUp_Click">
+                                        <TextBlock Text="SIGN UP"/>
+                                    </Button>
+                                    <Button Style="{StaticResource ActionButton}" Width="126" Height="48" Margin="0,0,0,8" Click="BtnCloudSync_Click">
+                                        <TextBlock Text="SYNC NOW"/>
+                                    </Button>
+                                </WrapPanel>
+
+                                <Button Style="{StaticResource DangerActionButton}" MinHeight="48" Margin="0,4,0,12" Click="BtnCloudSignOut_Click">
+                                    <StackPanel Orientation="Horizontal">
+                                        <Image Source="{local:AssetImage UI/shut.png}" Width="28" Height="28" Margin="0,0,10,0"/>
+                                        <TextBlock Text="Sign out from cloud" FontWeight="Black"/>
+                                    </StackPanel>
+                                </Button>
+
+                                <TextBlock x:Name="TxtCloudSignedIn"
+                                           Text="Not signed in"
+                                           FontFamily="Segoe UI"
+                                           FontSize="14"
+                                           FontWeight="Bold"
+                                           TextWrapping="Wrap"
+                                           Foreground="#050505"
+                                           Margin="2,0,0,6"/>
+                                <TextBlock x:Name="TxtCloudStatus"
+                                           Text="Cloud sync is idle."
+                                           FontFamily="Segoe UI"
+                                           FontSize="13"
+                                           TextWrapping="Wrap"
+                                           Foreground="#2F3273"/>
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+                </Grid>
+
+                <ScrollViewer x:Name="TabApi"
+                              Visibility="Collapsed"
+                              VerticalScrollBarVisibility="Disabled"
+                              HorizontalScrollBarVisibility="Disabled"
+                              Background="Transparent">
+                    <Canvas Height="603">
+                        <Button Canvas.Left="29" Canvas.Top="23" Style="{StaticResource BackButtonStyle}" Click="BtnHome_Click" Content="&lt;&lt; BACK TO HOME"/>
+
+                        <StackPanel Canvas.Left="50" Canvas.Top="91" Orientation="Horizontal">
+                            <Image Source="{local:AssetImage UI/AI.png}" Width="62" Height="62" Margin="0,0,20,0" Stretch="Uniform"/>
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock x:Name="TxtApiTitle" Text="AI Settings" Style="{StaticResource DoodleTitle}"/>
+                                <TextBlock x:Name="TxtApiSubtitle" Text="Provider and model live here. Pick carefully so Astra answers from the right orbit."
+                                           Style="{StaticResource SectionHint}" Width="850" Margin="2,2,0,0"/>
+                            </StackPanel>
+                        </StackPanel>
+
+                        <StackPanel Canvas.Left="53" Canvas.Top="187" Width="1042">
+                            <TextBlock x:Name="TxtProviderLabel" Text="Provider" Style="{StaticResource DoodleLabel}"/>
+                            <Border Style="{StaticResource InputPillBorder}">
+                                <Grid>
+                                    <ComboBox x:Name="CboProvider"
+                                              Style="{StaticResource PlainComboBox}"
+                                              SelectionChanged="CboProvider_SelectionChanged">
+                                        <ComboBoxItem Content="Groq"/>
+                                        <ComboBoxItem Content="OpenAI"/>
+                                        <ComboBoxItem Content="Gemini"/>
+                                        <ComboBoxItem Content="Claude"/>
+                                        <ComboBoxItem Content="Ollama"/>
+                                        <ComboBoxItem Content="OpenRouter"/>
+                                        <ComboBoxItem Content="Mistral"/>
+                                        <ComboBoxItem Content="DeepSeek"/>
+                                        <ComboBoxItem Content="xAI"/>
+                                    </ComboBox>
+                                    <Border Margin="20,0,62,0"
+                                            Background="#FFF6CF"
+                                            VerticalAlignment="Center"
+                                            Height="40"
+                                            IsHitTestVisible="False">
+                                        <TextBlock x:Name="TxtProviderCurrentValue"
+                                                   Text="CURRENT: GROQ"
+                                                   VerticalAlignment="Center"
+                                                   FontSize="17"
+                                                   FontWeight="Black"
+                                                   Foreground="#050505"/>
+                                    </Border>
+                                    <TextBlock Text="-&gt;"
+                                               HorizontalAlignment="Right"
+                                               VerticalAlignment="Center"
+                                               Margin="0,0,18,0"
+                                               FontSize="23"
+                                               FontWeight="Black"
+                                               Foreground="#050505"
+                                               IsHitTestVisible="False"/>
+                                </Grid>
+                            </Border>
+
+                            <TextBlock x:Name="TxtModelLabel" Text="Model" Style="{StaticResource DoodleLabel}" Margin="10,6,0,2"/>
+                            <Border Style="{StaticResource InputPillBorder}">
+                                <Grid>
+                                    <ComboBox x:Name="CboModelPreset"
+                                              Style="{StaticResource PlainComboBox}"
+                                              DisplayMemberPath="DisplayText"
+                                              SelectionChanged="CboModelPreset_SelectionChanged"/>
+                                    <Border Margin="20,0,62,0"
+                                            Background="#FFF6CF"
+                                            VerticalAlignment="Center"
+                                            Height="40"
+                                            IsHitTestVisible="False">
+                                        <TextBlock x:Name="TxtModelCurrentValue"
+                                                   Text="CURRENT: DEFAULT"
+                                                   VerticalAlignment="Center"
+                                                   FontSize="17"
+                                                   FontWeight="Black"
+                                                   Foreground="#050505"
+                                                   TextTrimming="CharacterEllipsis"/>
+                                    </Border>
+                                    <TextBlock Text="-&gt;"
+                                               HorizontalAlignment="Right"
+                                               VerticalAlignment="Center"
+                                               Margin="0,0,18,0"
+                                               FontSize="23"
+                                               FontWeight="Black"
+                                               Foreground="#050505"
+                                               IsHitTestVisible="False"/>
+                                </Grid>
+                            </Border>
+                            <TextBlock x:Name="TxtModelHint" Visibility="Collapsed"/>
+
+                            <TextBlock x:Name="TxtCustomModelLabel" Text="Custom Model" Style="{StaticResource DoodleLabel}" Visibility="Collapsed" Margin="10,6,0,2"/>
+                            <TextBox x:Name="TxtModel" Style="{StaticResource PillSingleLineTextBox}" Visibility="Collapsed" TextChanged="TxtModel_TextChanged"/>
+
+                            <TextBlock x:Name="TxtApiKeyLabel" Text="API Key" Style="{StaticResource DoodleLabel}" Margin="10,6,0,2"/>
+                            <PasswordBox x:Name="TxtApiKey" Style="{StaticResource PillPasswordBox}"/>
+                            <TextBlock x:Name="TxtApiKeyHint" Visibility="Collapsed"/>
+                        </StackPanel>
+                    </Canvas>
+                </ScrollViewer>
+
+                <Grid x:Name="TabPersona"
+                      Visibility="Collapsed"
+                      Background="Transparent"
+                      Margin="29,23,64,86">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="126"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+
+                    <Grid Grid.Row="0">
+                        <Button VerticalAlignment="Top" Style="{StaticResource BackButtonStyle}" Click="BtnHome_Click" Content="&lt;&lt; BACK TO HOME"/>
+                        <StackPanel Orientation="Horizontal" Margin="21,44,0,0">
+                            <Image Source="{local:AssetImage UI/default.png}" Width="62" Height="62" Margin="0,0,20,0" Stretch="Uniform"/>
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock x:Name="TxtPersonaTitle" Text="Persona" Style="{StaticResource DoodleTitle}"/>
+                                <TextBlock Text="Choose how Astra talks, then tune the prompt by hand."
+                                           Style="{StaticResource SectionHint}" Width="850" Margin="2,2,0,0"/>
+                            </StackPanel>
+                        </StackPanel>
+                    </Grid>
+
+                    <Grid Grid.Row="1" Margin="22,0,0,0">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="64"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
+
+                        <TextBlock x:Name="TxtPersonaLabel" Grid.Row="0" Text="Preset" Style="{StaticResource DoodleLabel}" Margin="10,0,0,2"/>
+                        <Border Grid.Row="1" Style="{StaticResource InputPillBorder}">
+                            <ComboBox x:Name="CboPersona" Style="{StaticResource PlainComboBox}" SelectionChanged="CboPersona_SelectionChanged">
+                                <ComboBoxItem Content="Custom"/>
+                                <ComboBoxItem Content="Helpful"/>
+                                <ComboBoxItem Content="Strict, Disciplined"/>
+                                <ComboBoxItem Content="Funny (nhu ban than)"/>
+                                <ComboBoxItem Content="Cringe"/>
+                                <ComboBoxItem Content="Cold"/>
+                                <ComboBoxItem Content="Tong tai lanh lung ma quan tam"/>
+                                <ComboBoxItem>
+                                    <TextBlock>
+                                        <Run Text="Tsundere" TextDecorations="Strikethrough"/>
+                                    </TextBlock>
+                                </ComboBoxItem>
+                                <ComboBoxItem Content="Yandere"/>
+                                <ComboBoxItem Content="Nerd"/>
+                            </ComboBox>
+                        </Border>
+
+                        <TextBlock x:Name="TxtSystemPromptLabel" Grid.Row="2" Text="System Prompt" Style="{StaticResource DoodleLabel}" Margin="10,12,0,2"/>
+                        <TextBox x:Name="TxtCustomPersona"
+                                 Grid.Row="3"
+                                 Style="{StaticResource PillTextBox}"
+                                 TextWrapping="Wrap"
+                                 AcceptsReturn="True"
+                                 VerticalScrollBarVisibility="Auto"
+                                 TextChanged="TxtCustomPersona_TextChanged"
+                                 Text="Type Astra's system prompt here..."/>
+                    </Grid>
+                </Grid>
+
+                <Grid x:Name="TabAgent"
+                      Visibility="Collapsed"
+                      Background="Transparent"
+                      Margin="29,23,64,86">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="126"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+
+                    <Grid Grid.Row="0">
+                        <Button VerticalAlignment="Top" Style="{StaticResource BackButtonStyle}" Click="BtnHome_Click" Content="&lt;&lt; BACK TO HOME"/>
+                        <StackPanel Orientation="Horizontal" Margin="21,44,0,0">
+                            <Image Source="{local:AssetImage UI/Agent.png}" Width="62" Height="62" Margin="0,0,20,0" Stretch="Uniform"/>
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="Agent Settings" Style="{StaticResource DoodleTitle}"/>
+                                <TextBlock Text="Astra-native actions stay first: calendar, reminders, files, and safe local tools."
+                                           Style="{StaticResource SectionHint}" Width="850" Margin="2,2,0,0"/>
+                            </StackPanel>
+                        </StackPanel>
+                    </Grid>
+
+                    <Border Grid.Row="1" Background="#FFF6CF" BorderBrush="#050505" BorderThickness="2.8" CornerRadius="31" Padding="22" Margin="22,0,0,0">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="1*"/>
+                                <ColumnDefinition Width="1*"/>
+                            </Grid.ColumnDefinitions>
+
+                            <StackPanel Grid.Column="0" Margin="0,0,18,0">
+                                <TextBlock Text="Timers + Files" Style="{StaticResource DoodleLabel}" FontSize="20" Margin="0,0,0,10"/>
+                                <CheckBox x:Name="ChkSpawnTomatoForChatTimers" Content="Spawn tomato timer for chat timer/Pomodoro requests" Style="{StaticResource CheckStyle}"/>
+                                <CheckBox x:Name="ChkAllowFileRead" Content="Allow Astra to search, open, and read safe user files" Style="{StaticResource CheckStyle}"/>
+                                <CheckBox x:Name="ChkAllowFileWrite" Content="Allow Astra to create and edit safe text/code files" Style="{StaticResource CheckStyle}"/>
+                                <CheckBox x:Name="ChkAskBeforeFileWrite" Content="Ask in chat before file writes" Style="{StaticResource CheckStyle}" Margin="24,0,0,10"/>
+                                <CheckBox x:Name="ChkCreateFileBackups" Content="Create backups before editing files" Style="{StaticResource CheckStyle}" Margin="24,0,0,0"/>
+                            </StackPanel>
+
+                            <StackPanel Grid.Column="1" Margin="18,0,0,0">
+                                <TextBlock Text="Commands + Reminders" Style="{StaticResource DoodleLabel}" FontSize="20" Margin="0,0,0,10"/>
+                                <CheckBox x:Name="ChkAllowCommands" Content="Allow Astra to run safe local commands" Style="{StaticResource CheckStyle}"/>
+                                <CheckBox x:Name="ChkAskBeforeCommands" Content="Ask in chat before running commands" Style="{StaticResource CheckStyle}" Margin="24,0,0,10"/>
+                                <CheckBox x:Name="ChkAskBeforeProjectBuild" Content="Ask in chat before project builds" Style="{StaticResource CheckStyle}" Margin="24,0,0,10"/>
+                                <CheckBox x:Name="ChkScheduledNotifications" Content="Use Windows scheduled notifications for calendar reminders" Style="{StaticResource CheckStyle}"/>
+
+                                <StackPanel Orientation="Horizontal" Margin="24,0,0,10">
+                                    <TextBlock Text="Reminder lead minutes" VerticalAlignment="Center" FontWeight="Bold" FontSize="14" Foreground="#050505" Margin="0,0,12,0"/>
+                                    <TextBox x:Name="TxtReminderLeadMinutes" Style="{StaticResource PillSingleLineTextBox}" Width="82" Height="42" Padding="14,0"/>
+                                </StackPanel>
+
+                                <CheckBox x:Name="ChkExternalFallback" Content="Allow external services only when Astra tools are not enough" Style="{StaticResource CheckStyle}"/>
+                                <TextBlock Text="Timer requests still go to Astra Calendar first. Extra launches stay optional."
+                                           Style="{StaticResource SectionHint}" FontSize="12" Margin="0,6,0,0"/>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+                </Grid>
+
+                <ScrollViewer x:Name="TabAppearance"
+                              Visibility="Collapsed"
+                              VerticalScrollBarVisibility="Disabled"
+                              HorizontalScrollBarVisibility="Disabled"
+                              Background="Transparent">
+                    <Canvas Height="603">
+                        <Button Canvas.Left="29" Canvas.Top="23" Style="{StaticResource BackButtonStyle}" Click="BtnHome_Click" Content="&lt;&lt; BACK TO HOME"/>
+
+                        <StackPanel Canvas.Left="50" Canvas.Top="91" Orientation="Horizontal">
+                            <Image Source="{local:AssetImage UI/paint.png}" Width="62" Height="62" Margin="0,0,20,0" Stretch="Uniform"/>
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock x:Name="TxtAppearanceTitle" Text="Appearance" Style="{StaticResource DoodleTitle}"/>
+                                <TextBlock x:Name="TxtAppearanceSubtitle" Text="Choose layouts, language files, and onboarding test options."
+                                           Style="{StaticResource SectionHint}" Width="850" Margin="2,2,0,0"/>
+                            </StackPanel>
+                        </StackPanel>
+
+                        <Grid Canvas.Left="53" Canvas.Top="190" Width="1042">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="1*"/>
+                                <ColumnDefinition Width="28"/>
+                                <ColumnDefinition Width="1*"/>
+                            </Grid.ColumnDefinitions>
+
+                            <StackPanel Grid.Column="0">
+                                <TextBlock x:Name="TxtAppearanceDashboardLabel" Text="Dashboard" Style="{StaticResource DoodleLabel}"/>
+                                <Border Style="{StaticResource InputPillBorder}">
+                                    <ComboBox x:Name="CboDashboardDesign" Style="{StaticResource PlainComboBox}">
+                                        <ComboBoxItem Content="Modern"/>
+                                        <ComboBoxItem Content="Classic"/>
+                                    </ComboBox>
+                                </Border>
+
+                                <CheckBox x:Name="ChkEnableWardrobe"
+                                          Content="Enable Changing Astra Clothes"
+                                          Style="{StaticResource CheckStyle}"
+                                          Margin="10,18,0,2"
+                                          Checked="ChkEnableWardrobe_Changed"
+                                          Unchecked="ChkEnableWardrobe_Changed"/>
+                                <StackPanel x:Name="WardrobeDesignPanel">
+                                    <TextBlock x:Name="TxtAppearanceWardrobeLabel" Text="Wardrobe" Style="{StaticResource DoodleLabel}" Margin="10,14,0,2"/>
+                                    <Border Style="{StaticResource InputPillBorder}">
+                                        <ComboBox x:Name="CboWardrobeDesign" Style="{StaticResource PlainComboBox}">
+                                            <ComboBoxItem Content="Modern"/>
+                                            <ComboBoxItem Content="Classic"/>
+                                        </ComboBox>
+                                    </Border>
+                                </StackPanel>
+
+                                <TextBlock x:Name="TxtAppearanceSettingsLabel" Text="Settings" Style="{StaticResource DoodleLabel}" Margin="10,14,0,2"/>
+                                <Border Style="{StaticResource InputPillBorder}">
+                                    <ComboBox x:Name="CboSettingsDesign" Style="{StaticResource PlainComboBox}">
+                                        <ComboBoxItem Content="Modern"/>
+                                        <ComboBoxItem Content="Classic"/>
+                                    </ComboBox>
+                                </Border>
+                            </StackPanel>
+
+                            <StackPanel Grid.Column="2">
+                                <TextBlock x:Name="TxtAppearanceLanguageLabel" Text="Language" Style="{StaticResource DoodleLabel}"/>
+                                <Border Style="{StaticResource InputPillBorder}">
+                                    <ComboBox x:Name="CboLanguage" Style="{StaticResource PlainComboBox}"
+                                              DisplayMemberPath="DisplayName"
+                                              SelectedValuePath="Code"/>
+                                </Border>
+                                <TextBlock x:Name="TxtLanguageHint"
+                                           Text="Language files live in AppData. Edit them by hand or add a new json file."
+                                           Style="{StaticResource SectionHint}" Width="486" Margin="10,7,0,0" TextWrapping="Wrap"/>
+
+                                <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
+                                    <Button x:Name="BtnOpenLanguageFolder" Width="236" Height="48" Style="{StaticResource ActionButton}" Click="BtnOpenLanguageFolder_Click" Margin="0,0,10,0">
+                                        <TextBlock x:Name="TxtOpenLanguageFolderButton" Text="Open language folder" TextAlignment="Center"/>
+                                    </Button>
+                                    <Button x:Name="BtnReloadLanguages" Width="236" Height="48" Style="{StaticResource ActionButton}" Click="BtnReloadLanguages_Click">
+                                        <TextBlock x:Name="TxtReloadLanguagesButton" Text="Reload languages" TextAlignment="Center"/>
+                                    </Button>
+                                </StackPanel>
+
+                            </StackPanel>
+                        </Grid>
+                    </Canvas>
+                </ScrollViewer>
+
+                <ScrollViewer x:Name="TabNoti"
+                              Visibility="Collapsed"
+                              VerticalScrollBarVisibility="Disabled"
+                              HorizontalScrollBarVisibility="Disabled"
+                              Background="Transparent">
+                    <Canvas Height="603">
+                        <Button Canvas.Left="29" Canvas.Top="23" Style="{StaticResource BackButtonStyle}" Click="BtnHome_Click" Content="&lt;&lt; BACK TO HOME"/>
+
+                        <StackPanel Canvas.Left="50" Canvas.Top="91" Orientation="Horizontal">
+                            <Image Source="{local:AssetImage UI/Notification.png}" Width="62" Height="62" Margin="0,0,20,0" Stretch="Uniform"/>
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="Notification Settings" Style="{StaticResource DoodleTitle}"/>
+                                <TextBlock Text="Keep reminders visible without making Astra noisy."
+                                           Style="{StaticResource SectionHint}" Width="850" Margin="2,2,0,0"/>
+                            </StackPanel>
+                        </StackPanel>
+
+                        <StackPanel Canvas.Left="53" Canvas.Top="205" Width="1042">
+                            <CheckBox x:Name="ChkSound" Content="Play a soft sound when a reminder appears" Style="{StaticResource CheckStyle}" FontSize="17" Margin="10,0,0,20"/>
+
+                            <TextBlock Text="Display Time" Style="{StaticResource DoodleLabel}"/>
+                            <TextBox x:Name="TxtDuration" Style="{StaticResource PillSingleLineTextBox}" Width="170" HorizontalAlignment="Left"/>
+
+                            <Button Width="210" Height="54" HorizontalAlignment="Left" Margin="0,22,0,0" Style="{StaticResource ActionButton}" Click="BtnTestNoti_Click">
+                                <StackPanel Orientation="Horizontal">
+                                    <Image Source="{local:AssetImage UI/send.png}" Width="28" Height="28" Margin="0,0,10,0"/>
+                                    <TextBlock Text="TEST NOTICE" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </Button>
+                        </StackPanel>
+                    </Canvas>
+                </ScrollViewer>
+
+                <ScrollViewer x:Name="TabMemory"
+                              Visibility="Collapsed"
+                              VerticalScrollBarVisibility="Disabled"
+                              HorizontalScrollBarVisibility="Disabled"
+                              Background="Transparent">
+                    <Canvas Height="603">
+                        <Button Canvas.Left="29" Canvas.Top="23" Style="{StaticResource BackButtonStyle}" Click="BtnHome_Click" Content="&lt;&lt; BACK TO HOME"/>
+
+                        <StackPanel Canvas.Left="50" Canvas.Top="91" Orientation="Horizontal">
+                            <Image Source="{local:AssetImage UI/Memory.png}" Width="62" Height="62" Margin="0,0,20,0" Stretch="Uniform"/>
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="Memory Settings" Style="{StaticResource DoodleTitle}"/>
+                                <TextBlock Text="Saved facts Astra can use in chat."
+                                           Style="{StaticResource SectionHint}" Width="850" Margin="2,2,0,0"/>
+                            </StackPanel>
+                        </StackPanel>
+
+                        <Border Canvas.Left="53" Canvas.Top="180" Width="1042" Height="112"
+                                Background="#FFF6CF" BorderBrush="#2F3273" BorderThickness="2" CornerRadius="24" Padding="14">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBox x:Name="TxtNewMemory" Grid.Column="0" AcceptsReturn="True" TextWrapping="Wrap"
+                                         FontFamily="Segoe UI" FontSize="15" Padding="14,9" Margin="0,0,12,0"
+                                         BorderBrush="#9FB2D4" BorderThickness="2" Background="#FAF5DF"
+                                         ToolTip="Write something Astra should remember long term."/>
+                                <Button Grid.Column="1" Width="152" Style="{StaticResource ActionButton}"
+                                        Click="BtnAddMemory_Click" Cursor="Hand">
+                                    <TextBlock Text="ADD MEMORY" TextAlignment="Center"/>
+                                </Button>
+                            </Grid>
+                        </Border>
+
+                        <Border Canvas.Left="53" Canvas.Top="307" Width="1042" Height="245"
+                                Background="#FFF6CF" BorderBrush="#050505" BorderThickness="2.8" CornerRadius="31" Padding="18">
+                            <ListView x:Name="ListFacts"
+                                      BorderThickness="0"
+                                      Background="Transparent"
+                                      FontFamily="Segoe UI"
+                                      FontSize="13">
+                                <ListView.ItemTemplate>
+                                    <DataTemplate>
+                                        <Grid Margin="6" Width="950">
+                                             <Grid.ColumnDefinitions>
+                                                 <ColumnDefinition Width="*"/>
+                                                 <ColumnDefinition Width="Auto"/>
+                                                 <ColumnDefinition Width="Auto"/>
+                                             </Grid.ColumnDefinitions>
+                                             <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                                                 <TextBlock Text="{Binding Title}" FontWeight="Bold" Foreground="#2F3273" FontSize="14"/>
+                                                 <TextBox Text="{Binding Value, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                          IsReadOnly="{Binding IsSystem}" TextWrapping="Wrap" AcceptsReturn="True"
+                                                          VerticalScrollBarVisibility="Auto" MaxLength="1000" MinHeight="36"
+                                                          FontFamily="Segoe UI" FontSize="13" Padding="8,5" Margin="0,3,10,0">
+                                                     <TextBox.Style>
+                                                         <Style TargetType="TextBox">
+                                                             <Setter Property="Background" Value="#FAF5DF"/>
+                                                             <Setter Property="BorderBrush" Value="#9FB2D4"/>
+                                                             <Setter Property="BorderThickness" Value="1.5"/>
+                                                             <Setter Property="IsTabStop" Value="True"/>
+                                                             <Style.Triggers>
+                                                                 <DataTrigger Binding="{Binding IsSystem}" Value="True">
+                                                                     <Setter Property="Background" Value="Transparent"/>
+                                                                     <Setter Property="BorderThickness" Value="0"/>
+                                                                     <Setter Property="Padding" Value="0"/>
+                                                                     <Setter Property="IsTabStop" Value="False"/>
+                                                                 </DataTrigger>
+                                                             </Style.Triggers>
+                                                         </Style>
+                                                     </TextBox.Style>
+                                                 </TextBox>
+                                             </StackPanel>
+                                             <Button Grid.Column="1" Style="{StaticResource ActionButton}" Width="46" Height="42" Margin="0,0,7,0"
+                                                     Padding="8" Cursor="Hand" Click="BtnSaveFact_Click" IsEnabled="{Binding CanEdit}" ToolTip="Save memory">
+                                                 <Image Source="{local:AssetImage UI/save.png}" Width="24" Height="24"/>
+                                             </Button>
+                                             <Button Grid.Column="2" Style="{StaticResource ActionButton}" Width="46" Height="42"
+                                                     Padding="8" Cursor="Hand" Click="BtnDeleteFact_Click" ToolTip="Delete memory">
+                                                 <Image Source="{local:AssetImage UI/trash.png}" Width="24" Height="24"/>
+                                            </Button>
+                                        </Grid>
+                                    </DataTemplate>
+                                </ListView.ItemTemplate>
+                            </ListView>
+                        </Border>
+                    </Canvas>
+                </ScrollViewer>
+
+                <Grid x:Name="TabSmol"
+                      Visibility="Collapsed"
+                      Background="Transparent"
+                      Margin="29,23,64,86">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="126"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+
+                    <Grid Grid.Row="0">
+                        <Button VerticalAlignment="Top" Style="{StaticResource BackButtonStyle}" Click="BtnHome_Click" Content="&lt;&lt; BACK TO HOME"/>
+                        <StackPanel Orientation="Horizontal" Margin="21,44,0,0">
+                            <Image Source="{local:AssetImage rolling/rolling.png}" Width="62" Height="62" Margin="0,0,20,0" Stretch="Uniform"/>
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="Smol Astra" Style="{StaticResource DoodleTitle}"/>
+                                <TextBlock Text="Tune the tiny desktop Astra motion and size."
+                                           Style="{StaticResource SectionHint}" Width="850" Margin="2,2,0,0"/>
+                            </StackPanel>
+                        </StackPanel>
+                    </Grid>
+
+                    <Grid Grid.Row="1" Margin="22,0,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="340"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+
+                        <StackPanel Grid.Column="0" Margin="0,0,22,0">
+                            <TextBlock Text="Physics" Style="{StaticResource DoodleLabel}" Margin="10,0,0,2"/>
+                            <Border Style="{StaticResource InputPillBorder}">
+                                <ComboBox x:Name="CboPhysics" Style="{StaticResource PlainComboBox}" SelectionChanged="CboPhysics_SelectionChanged">
+                                    <ComboBoxItem Content="Balanced (Default)"/>
+                                    <ComboBoxItem Content="Slippery, bouncy"/>
+                                    <ComboBoxItem Content="Heavy, quick stop"/>
+                                </ComboBox>
+                            </Border>
+                            <Border Background="#FFF6CF" BorderBrush="#050505" BorderThickness="2.8" CornerRadius="31" Padding="18" Margin="0,22,0,0">
+                                <StackPanel HorizontalAlignment="Center">
+                                    <Image Source="{local:AssetImage rolling/rolling.png}" Width="150" Height="150" Stretch="Uniform"/>
+                                    <TextBlock Text="Motion changes apply to the tiny desktop Astra."
+                                               Style="{StaticResource SectionHint}"
+                                               TextAlignment="Center"
+                                               Margin="0,10,0,0"/>
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+
+                        <Border Grid.Column="1" Background="#FFF6CF" BorderBrush="#050505" BorderThickness="2.8" CornerRadius="31" Padding="22">
+                            <StackPanel>
+                                <Grid Margin="0,0,0,14">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*"/>
-                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="90"/>
                                     </Grid.ColumnDefinitions>
-                                    <TextBlock Grid.Column="0" Text="{Binding}" TextWrapping="Wrap" FontSize="14" VerticalAlignment="Center"/>
-                                    <Button Grid.Column="1" Content="🗑️" Background="Transparent" BorderThickness="0" Cursor="Hand" Click="BtnDeleteFact_Click"/>
+                                    <TextBlock Text="Throw Speed" FontWeight="Black" FontSize="15"/>
+                                    <TextBlock x:Name="TxtSmolSpeedValue" Grid.Column="1" Text="1.0x" HorizontalAlignment="Right" FontWeight="Black"/>
+                                    <Slider x:Name="SldSmolSpeed" Grid.ColumnSpan="2" Margin="0,22,0,0" Minimum="0.2" Maximum="3" TickFrequency="0.1" ValueChanged="SmolSlider_ValueChanged"/>
                                 </Grid>
-                            </DataTemplate>
-                        </ListView.ItemTemplate>
-                    </ListView>
-                </StackPanel>
 
-                <StackPanel x:Name="TabNoti" Visibility="Collapsed" Margin="0,40,0,0">
-                    <TextBlock Text="Thông báo dịu mắt" FontSize="24" FontWeight="Bold" Foreground="#2F3273" Margin="0,0,0,20"/>
-                    <CheckBox x:Name="ChkSound" Content="🔊 Phát âm báo nhẹ khi có nhắc nhở" FontSize="16" FontWeight="Bold" Margin="0,0,0,20"/>
-                    <TextBlock Text="Thời gian hiển thị (giây):" FontWeight="Bold" Margin="0,0,0,5"/>
-                    <TextBox x:Name="TxtDuration" FontSize="15" Padding="8" Width="100" HorizontalAlignment="Left" Margin="0,0,0,15"/>
-                    <Button Content="Test Thông Báo" Width="150" HorizontalAlignment="Left" Padding="10" Background="#FDF8E2" BorderBrush="#2F3273" FontWeight="Bold" Cursor="Hand" Click="BtnTestNoti_Click"/>
-                </StackPanel>
+                                <Grid Margin="0,0,0,14">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="90"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="Fall Acceleration" FontWeight="Black" FontSize="15"/>
+                                    <TextBlock x:Name="TxtSmolAccelValue" Grid.Column="1" Text="0.0x" HorizontalAlignment="Right" FontWeight="Black"/>
+                                    <Slider x:Name="SldSmolAcceleration" Grid.ColumnSpan="2" Margin="0,22,0,0" Minimum="0" Maximum="2" TickFrequency="0.1" ValueChanged="SmolSlider_ValueChanged"/>
+                                </Grid>
 
-                <ScrollViewer x:Name="TabAgent" Visibility="Collapsed" Margin="0,40,0,60" VerticalScrollBarVisibility="Auto">
-                    <StackPanel>
-                        <TextBlock Text="Astra Agent" FontSize="24" FontWeight="Bold" Foreground="#2F3273" Margin="0,0,0,20"/>
-                        <TextBlock Text="Chat actions use Astra Calendar first. Reminders and Pomodoro requests are saved there before Astra does anything else." TextWrapping="Wrap" Foreground="#566085" Margin="0,0,0,18"/>
-                        <CheckBox x:Name="ChkSpawnTomatoForChatTimers" Content="🍅 Spawn tomato timer for chat timer/Pomodoro requests" FontSize="16" FontWeight="Bold" Margin="0,0,0,12"/>
-                        <CheckBox x:Name="ChkAllowFileRead" Content="Allow Astra to search, open, and read safe user files" FontSize="15" FontWeight="Bold" Margin="0,0,0,10"/>
-                        <CheckBox x:Name="ChkAllowFileWrite" Content="Allow Astra to create and edit safe text/code files" FontSize="15" FontWeight="Bold" Margin="0,0,0,10"/>
-                        <CheckBox x:Name="ChkAskBeforeFileWrite" Content="Ask in chat before file writes" FontSize="15" FontWeight="Bold" Margin="24,0,0,10"/>
-                        <CheckBox x:Name="ChkCreateFileBackups" Content="Create backups before editing files" FontSize="15" FontWeight="Bold" Margin="24,0,0,12"/>
-                        <CheckBox x:Name="ChkAllowCommands" Content="Allow Astra to run safe local commands" FontSize="15" FontWeight="Bold" Margin="0,0,0,10"/>
-                        <CheckBox x:Name="ChkAskBeforeCommands" Content="Ask in chat before running commands" FontSize="15" FontWeight="Bold" Margin="24,0,0,10"/>
-                        <CheckBox x:Name="ChkAskBeforeProjectBuild" Content="Ask in chat before project builds" FontSize="15" FontWeight="Bold" Margin="24,0,0,12"/>
-                        <CheckBox x:Name="ChkScheduledNotifications" Content="Use Windows scheduled notifications for calendar reminders" FontSize="15" FontWeight="Bold" Margin="0,0,0,10"/>
-                        <StackPanel Orientation="Horizontal" Margin="24,0,0,14">
-                            <TextBlock Text="Reminder lead minutes" VerticalAlignment="Center" FontWeight="Bold" Foreground="#2F3273" Margin="0,0,10,0"/>
-                            <TextBox x:Name="TxtReminderLeadMinutes" Width="72" FontSize="14" Padding="7,5"/>
+                                <Grid Margin="0,0,0,14">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="90"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="Collision Boost" FontWeight="Black" FontSize="15"/>
+                                    <TextBlock x:Name="TxtSmolBoostValue" Grid.Column="1" Text="0.0x" HorizontalAlignment="Right" FontWeight="Black"/>
+                                    <Slider x:Name="SldSmolBoost" Grid.ColumnSpan="2" Margin="0,22,0,0" Minimum="0" Maximum="2" TickFrequency="0.1" ValueChanged="SmolSlider_ValueChanged"/>
+                                </Grid>
+
+                                <Grid Margin="0,0,0,14">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="90"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="Boost Timer" FontWeight="Black" FontSize="15"/>
+                                    <TextBlock x:Name="TxtSmolBoostTimerValue" Grid.Column="1" Text="3.0s" HorizontalAlignment="Right" FontWeight="Black"/>
+                                    <Slider x:Name="SldSmolBoostTimer" Grid.ColumnSpan="2" Margin="0,22,0,0" Minimum="0" Maximum="12" TickFrequency="0.5" ValueChanged="SmolSlider_ValueChanged"/>
+                                </Grid>
+
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="90"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="Size" FontWeight="Black" FontSize="15"/>
+                                    <TextBlock x:Name="TxtSmolSizeValue" Grid.Column="1" Text="120 px" HorizontalAlignment="Right" FontWeight="Black"/>
+                                    <Slider x:Name="SldSmolSize" Grid.ColumnSpan="2" Margin="0,22,0,0" Minimum="72" Maximum="220" TickFrequency="1" ValueChanged="SmolSlider_ValueChanged"/>
+                                </Grid>
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+                </Grid>
+
+                <ScrollViewer x:Name="TabSystem"
+                              Visibility="Collapsed"
+                              VerticalScrollBarVisibility="Disabled"
+                              HorizontalScrollBarVisibility="Disabled"
+                              Background="Transparent">
+                    <Canvas Height="603">
+                        <Button Canvas.Left="29" Canvas.Top="23" Style="{StaticResource BackButtonStyle}" Click="BtnHome_Click" Content="&lt;&lt; BACK TO HOME"/>
+
+                        <StackPanel Canvas.Left="50" Canvas.Top="91" Orientation="Horizontal">
+                            <Image Source="{local:AssetImage UI/system.png}" Width="62" Height="62" Margin="0,0,20,0" Stretch="Uniform"/>
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock x:Name="TxtSystemTitle" Text="System Settings" Style="{StaticResource DoodleTitle}"/>
+                                <TextBlock x:Name="TxtSystemSubtitle" Text="Dangerous options live here. Please use with caution."
+                                           Style="{StaticResource SectionHint}" Width="850" Margin="2,2,0,0"/>
+                            </StackPanel>
                         </StackPanel>
-                        <CheckBox x:Name="ChkExternalFallback" Content="Cho phép dùng dịch vụ ngoài khi Astra không đủ công cụ nội bộ" FontSize="15" FontWeight="Bold" Margin="0,0,0,12"/>
-                        <TextBlock Text="When tomato spawning is off, Astra still writes timed items to Calendar and uses the built-in reminder flow. File and command tools stay inside Desktop, Documents, Downloads, and source." TextWrapping="Wrap" Foreground="#566085" LineHeight="22"/>
-                    </StackPanel>
+
+                        <Grid Canvas.Left="53" Canvas.Top="176" Width="1060" Height="374">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="450"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+
+                            <Image Grid.Column="0" Source="{local:AssetImage sitting/sitting.png}" Width="430" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+
+                            <StackPanel Grid.Column="1" Width="500" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                <Button Style="{StaticResource DangerActionButton}" Click="BtnClearChat_Click" MinHeight="54" Margin="0,0,0,12">
+                                    <StackPanel Orientation="Horizontal">
+                                        <Image Source="{local:AssetImage UI/trash.png}" Width="30" Height="30" Margin="0,0,12,0"/>
+                                        <StackPanel>
+                                            <TextBlock Text="Clear Chat History" FontWeight="Black"/>
+                                            <TextBlock Text="Remove saved Big Chat history." FontFamily="Segoe UI" FontSize="12"/>
+                                        </StackPanel>
+                                    </StackPanel>
+                                </Button>
+
+                                <Button Style="{StaticResource DangerActionButton}" Click="BtnFactoryReset_Click" MinHeight="54" Margin="0,0,0,12">
+                                    <StackPanel Orientation="Horizontal">
+                                        <Image Source="{local:AssetImage UI/reset.png}" Width="30" Height="30" Margin="0,0,12,0"/>
+                                        <StackPanel>
+                                            <TextBlock Text="Restore Default Settings" FontWeight="Black"/>
+                                            <TextBlock Text="Reset settings while keeping user data." FontFamily="Segoe UI" FontSize="12"/>
+                                        </StackPanel>
+                                    </StackPanel>
+                                </Button>
+
+                                <Button Background="#B00020" Foreground="White" BorderBrush="#B00020"
+                                        Style="{StaticResource ActionButton}" Click="BtnMeetAgain_Click" MinHeight="54">
+                                    <StackPanel Orientation="Horizontal">
+                                        <Image Source="{local:AssetImage UI/Memory.png}" Width="30" Height="30" Margin="0,0,12,0"/>
+                                        <StackPanel>
+                                            <TextBlock Text="Meet Astra From The Start" FontWeight="Black"/>
+                                            <TextBlock Text="Forget local data and restart first-run setup." FontFamily="Segoe UI" FontSize="12" Foreground="White"/>
+                                        </StackPanel>
+                                    </StackPanel>
+                                </Button>
+                            </StackPanel>
+                        </Grid>
+                    </Canvas>
                 </ScrollViewer>
 
-                <ScrollViewer x:Name="TabSmol" Visibility="Collapsed" Margin="0,40,0,60" VerticalScrollBarVisibility="Auto">
-                    <StackPanel>
-                    <TextBlock Text="Smol Astra physics" FontSize="24" FontWeight="Bold" Foreground="#2F3273" Margin="0,0,0,20"/>
-
-                    <TextBlock Text="Vật lý Smol Astra (Ném văng):" FontWeight="Bold" Margin="0,0,0,5"/>
-                    <ComboBox x:Name="CboPhysics" FontSize="15" Padding="5" Margin="0,0,0,20">
-                        <ComboBoxItem Content="Cân bằng (Mặc định)"/>
-                        <ComboBoxItem Content="Trơn trượt, nảy mạnh (Vui nhộn)"/>
-                        <ComboBoxItem Content="Nặng nề, nhanh dừng (Nghiêm túc)"/>
-                    </ComboBox>
-
-                    <Grid Margin="0,0,0,16">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*"/>
-                            <ColumnDefinition Width="70"/>
-                        </Grid.ColumnDefinitions>
-                        <TextBlock Text="Tốc độ ném" FontWeight="Bold"/>
-                        <TextBlock x:Name="TxtSmolSpeedValue" Grid.Column="1" Text="1.0x" HorizontalAlignment="Right" Foreground="#2F3273"/>
-                        <Slider x:Name="SldSmolSpeed" Grid.ColumnSpan="2" Margin="0,24,0,0" Minimum="0.2" Maximum="3" TickFrequency="0.1" ValueChanged="SmolSlider_ValueChanged"/>
+                <Button x:Name="BtnSaveSettings"
+                        Grid.ZIndex="60"
+                        Visibility="Collapsed"
+                        VerticalAlignment="Bottom"
+                        HorizontalAlignment="Right"
+                        Margin="0,0,44,18"
+                        Style="{StaticResource SaveIconButton}"
+                        Click="BtnSave_Click"
+                        ToolTip="Save settings">
+                    <Grid>
+                        <Image Source="{local:AssetImage UI/save.png}" Width="66" Height="66" Stretch="Uniform"/>
+                        <TextBlock x:Name="TxtSaveSettingsLabel" Text="SAVE SETTINGS" Visibility="Collapsed"/>
                     </Grid>
-
-                    <Grid Margin="0,0,0,16">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*"/>
-                            <ColumnDefinition Width="70"/>
-                        </Grid.ColumnDefinitions>
-                        <TextBlock Text="Gia tốc rơi" FontWeight="Bold"/>
-                        <TextBlock x:Name="TxtSmolAccelValue" Grid.Column="1" Text="0.0x" HorizontalAlignment="Right" Foreground="#2F3273"/>
-                        <Slider x:Name="SldSmolAcceleration" Grid.ColumnSpan="2" Margin="0,24,0,0" Minimum="0" Maximum="2" TickFrequency="0.1" ValueChanged="SmolSlider_ValueChanged"/>
-                    </Grid>
-
-                    <Grid Margin="0,0,0,16">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*"/>
-                            <ColumnDefinition Width="70"/>
-                        </Grid.ColumnDefinitions>
-                        <TextBlock Text="Tăng tốc khi va chạm" FontWeight="Bold"/>
-                        <TextBlock x:Name="TxtSmolBoostValue" Grid.Column="1" Text="0.0x" HorizontalAlignment="Right" Foreground="#2F3273"/>
-                        <Slider x:Name="SldSmolBoost" Grid.ColumnSpan="2" Margin="0,24,0,0" Minimum="0" Maximum="2" TickFrequency="0.1" ValueChanged="SmolSlider_ValueChanged"/>
-                    </Grid>
-
-                    <Grid Margin="0,0,0,16">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*"/>
-                            <ColumnDefinition Width="70"/>
-                        </Grid.ColumnDefinitions>
-                        <TextBlock Text="Thời gian giữ tăng tốc" FontWeight="Bold"/>
-                        <TextBlock x:Name="TxtSmolBoostTimerValue" Grid.Column="1" Text="3.0s" HorizontalAlignment="Right" Foreground="#2F3273"/>
-                        <Slider x:Name="SldSmolBoostTimer" Grid.ColumnSpan="2" Margin="0,24,0,0" Minimum="0" Maximum="12" TickFrequency="0.5" ValueChanged="SmolSlider_ValueChanged"/>
-                    </Grid>
-
-                    <Grid Margin="0,0,0,10">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*"/>
-                            <ColumnDefinition Width="70"/>
-                        </Grid.ColumnDefinitions>
-                        <TextBlock Text="Kích thước" FontWeight="Bold"/>
-                        <TextBlock x:Name="TxtSmolSizeValue" Grid.Column="1" Text="120 px" HorizontalAlignment="Right" Foreground="#2F3273"/>
-                        <Slider x:Name="SldSmolSize" Grid.ColumnSpan="2" Margin="0,24,0,0" Minimum="72" Maximum="220" TickFrequency="1" ValueChanged="SmolSlider_ValueChanged"/>
-                    </Grid>
-
-                    <TextBlock Text="Advanced: tốc độ nhân vận tốc lúc thả chuột; gia tốc rơi thêm lực xuống mỗi frame; tăng tốc khi va chạm mở một cửa sổ boost có giới hạn tốc độ, rồi tự giảm năng lượng khi hết giờ." TextWrapping="Wrap" Foreground="#566085" FontSize="12" Margin="0,10,12,0"/>
-                    </StackPanel>
-                </ScrollViewer>
-
-                <StackPanel x:Name="TabSystem" Visibility="Collapsed" Margin="0,40,0,0">
-                    <TextBlock Text="Nền mộng và dữ liệu" FontSize="24" FontWeight="Bold" Foreground="#2F3273" Margin="0,0,0,20"/>
-                    <TextBlock Text="Một nút chỉ dệt lại cài đặt để chữa lỗi nhanh. Nút còn lại đưa Astra về khoảnh khắc gặp cậu lần đầu." TextWrapping="Wrap" Foreground="#566085" Margin="0,0,0,18"/>
-
-                    <Button Content="🧹 Xóa lịch sử chat" Padding="15" Margin="0,0,0,15" Background="#FFE0E7" Foreground="#B8324F" FontWeight="Bold" Cursor="Hand" Click="BtnClearChat_Click"/>
-                    <Button Content="🪄 Dệt lại cài đặt mặc định" Padding="15" Margin="0,0,0,15" Background="#FFE0E7" Foreground="#B8324F" FontWeight="Bold" Cursor="Hand" Click="BtnFactoryReset_Click"/>
-                    <Button Content="🌙 Meet Astra once more time" Padding="15" Background="#B8324F" Foreground="White" FontWeight="Bold" Cursor="Hand" Click="BtnMeetAgain_Click"/>
-                </StackPanel>
-
-                <Button Content="💾 LƯU BẢN KHẮC" VerticalAlignment="Bottom" HorizontalAlignment="Right" Width="190" Height="45" Background="#2F3273" Foreground="White" FontSize="16" FontWeight="Bold" BorderThickness="0" Cursor="Hand" Click="BtnSave_Click">
-                    <Button.Resources>
-                        <Style TargetType="Border">
-                            <Setter Property="CornerRadius" Value="22"/>
-                        </Style>
-                    </Button.Resources>
                 </Button>
             </Grid>
-        </Grid>
+        </Border>
     </Border>
 </Window>

@@ -14,7 +14,7 @@ namespace AstraCosmeris_
             InitializeComponent();
             AstraWindowTransitions.EnableSoftClose(this);
             eventDate = date;
-            TxtTitle.Text = $"🎉 Sự kiện ngày: {date:dd/MM/yyyy}";
+            TxtTitle.Text = LanguageManager.Format("runtime.event.title", "🎉 Event date: {0:dd/MM/yyyy}", date);
         }
 
         private async void BtnSave_Click(object sender, RoutedEventArgs e)
@@ -31,13 +31,14 @@ namespace AstraCosmeris_
                 Date = eventDate,
                 Type = CboType.Text,
                 Location = TxtLocation.Text.Trim(),
-                Repeat = CboRepeat.Text
+                Repeat = CboRepeat.Text,
+                UpdatedAt = DateTime.Now
             };
 
             DataManager.Data.Events.Add(newEvent);
             DataManager.SaveData();
 
-            TxtStatus.Text = "✅ Đã lưu!";
+            TxtStatus.Text = LanguageManager.T("runtime.saved", "✅ Saved!");
             await Task.Delay(1000);
             this.Close();
         }

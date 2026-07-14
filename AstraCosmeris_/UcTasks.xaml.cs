@@ -18,11 +18,26 @@ namespace AstraCosmeris_
             { DayOfWeek.Friday, "#54A0FF" }, { DayOfWeek.Saturday, "#5F27CD" }, { DayOfWeek.Sunday, "#FF9FF3" }
         };
 
-        public UcTasks() => InitializeComponent();
+        public UcTasks()
+        {
+            InitializeComponent();
+            ApplyLanguage();
+        }
+
+        private void ApplyLanguage()
+        {
+            TxtUpcomingTitle.Text = LanguageManager.TranslateLiteral("Upcoming events\nthis week");
+            TxtUrgentTitle.Text = LanguageManager.TranslateLiteral("Due Dates\nUrgent");
+            TxtEmptyTasks.Text = LanguageManager.TranslateLiteral("No tasks are due this week.\nTasks appear here when their date is close.");
+        }
 
         private void UserControl_IsVisibleChanged(object sender, DependencyPropertyChangedEventArgs e)
         {
-            if ((bool)e.NewValue) LoadTasksData();
+            if ((bool)e.NewValue)
+            {
+                ApplyLanguage();
+                LoadTasksData();
+            }
         }
 
         private void LoadTasksData()
@@ -47,8 +62,15 @@ namespace AstraCosmeris_
                         else PanelUpcoming.Children.Add(card);
                     }
                 }
+
+                EmptyTasksPlaceholder.Visibility = PanelUpcoming.Children.Count == 0 && PanelUrgent.Children.Count == 0
+                    ? Visibility.Visible
+                    : Visibility.Collapsed;
             }
-            catch { }
+            catch
+            {
+                EmptyTasksPlaceholder.Visibility = Visibility.Visible;
+            }
         }
 
         private Border CreateTaskCard(DateTime date, string content)
@@ -60,7 +82,7 @@ namespace AstraCosmeris_
             cardGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
 
             Border headerBorder = new Border { Background = headerBrush, CornerRadius = new CornerRadius(15, 15, 0, 0), Padding = new Thickness(20, 12, 20, 12) };
-            headerBorder.Child = new TextBlock { Text = date.ToString("dddd, dd/MM/yyyy"), Foreground = System.Windows.Media.Brushes.White, FontSize = 20, FontWeight = System.Windows.FontWeights.Bold };
+            headerBorder.Child = new TextBlock { Text = date.ToString("dddd, dd/MM/yyyy", LanguageManager.CurrentCulture), Foreground = System.Windows.Media.Brushes.White, FontSize = 20, FontWeight = System.Windows.FontWeights.Bold };
             Grid.SetRow(headerBorder, 0);
 
             Border bodyBorder = new Border { Background = System.Windows.Media.Brushes.White, CornerRadius = new CornerRadius(0, 0, 15, 15), Padding = new Thickness(20) };

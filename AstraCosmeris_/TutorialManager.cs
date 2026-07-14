@@ -46,20 +46,7 @@ namespace AstraCosmeris_
 
         public static void CompleteQuest(string questId, MainWindow parent)
         {
-            // Nếu đã qua bài hướng dẫn rồi thì bỏ qua
-            if (DataManager.Data.Facts.ContainsKey("__TutorialDone") && DataManager.Data.Facts["__TutorialDone"] == "true") return;
-
-            var quest = Quests.FirstOrDefault(q => q.Id == questId);
-            if (quest != null && !quest.IsCompleted)
-            {
-                quest.IsCompleted = true;
-
-                // Hiện bong bóng thoại khen ngợi
-                parent.ChangeState(PetState.Happy);
-                new SpeechBubble($"✨ {quest.SuccessMessage}", parent, 4000).Show();
-
-                CheckAllCompleted(parent);
-            }
+            GuidanceManager.CompleteQuest(questId, parent);
         }
 
         public static void ShowHint(string questId, MainWindow parent)
@@ -67,7 +54,7 @@ namespace AstraCosmeris_
             var quest = Quests.FirstOrDefault(q => q.Id == questId);
             if (quest != null && !quest.IsCompleted)
             {
-                new SpeechBubble($"💡 Ý tớ là:\n{quest.Hint}", parent, 5000).Show();
+                SpeechBubble.ShowAttached($"💡 Ý tớ là:\n{quest.Hint}", parent, 5000);
             }
         }
 
@@ -82,7 +69,7 @@ namespace AstraCosmeris_
                     BoardWindow.PlayVictoryEffect();
                     await Task.Delay(2000); // Đợi pháo hoa nổ xong
 
-                    new SpeechBubble("🎉 Đỉnh vl! Cậu đã nắm giữ toàn bộ sức mạnh của tớ rồi. Từ giờ chúng ta là đối tác chính thức nhé!", parent, 6000).Show();
+                    SpeechBubble.ShowAttached("🎉 Đỉnh vl! Cậu đã nắm giữ toàn bộ sức mạnh của tớ rồi. Từ giờ chúng ta là đối tác chính thức nhé!", parent, 6000);
 
                     await Task.Delay(3000);
                     BoardWindow.Close();

@@ -25,6 +25,7 @@ using WpfMenuItem = System.Windows.Controls.MenuItem;
 using WpfOpenFileDialog = Microsoft.Win32.OpenFileDialog;
 using WpfOrientation = System.Windows.Controls.Orientation;
 using WpfTextBox = System.Windows.Controls.TextBox;
+using WpfEllipse = System.Windows.Shapes.Ellipse;
 
 namespace AstraCosmeris_
 {
@@ -37,21 +38,27 @@ namespace AstraCosmeris_
         private bool isSidebarVisible = true;
         private bool isMaximized;
         private Rect restoreBounds;
+        private ImageBrush? astraAvatarBrush;
         private double smoothScrollTarget;
         private double smoothScrollStart;
         private DateTime smoothScrollStartedAt = DateTime.MinValue;
+        private int pendingNewMessageCount;
+        private bool isFollowingLatest = true;
+        private bool suppressFollowStateUpdate;
         private const double SmoothScrollDurationMs = 420;
+        private const double FollowLatestThreshold = 72;
 
         public ChatHistoryWindow(MainWindow parent)
         {
             InitializeComponent();
             parentPet = parent;
             Topmost = false;
+            InitializeAstraAvatarBrush();
 
             smoothScrollTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(16) };
             smoothScrollTimer.Tick += SmoothScrollTimer_Tick;
 
-            ChatList.ItemsSource = DataManager.Data.History;
+            BindCurrentThreadMessages();
             BuildKnownPeople();
             RefreshThreadList();
             ApplyChatBackground();
@@ -99,11 +106,55 @@ namespace AstraCosmeris_
             BtnToggleSidebar.Opacity = isSidebarVisible ? 1.0 : 0.72;
         }
 
+        private void BtnHelp_Click(object sender, RoutedEventArgs e)
+        {
+            GuidanceManager.ShowPageHelp(
+                "big-chat",
+                parentPet,
+                LanguageManager.T(
+                    "help.big_chat",
+                    "Big Chat keeps longer conversations, separate threads, people, images, and your chat background together. Use Enter to send and Ctrl+Enter for a new line."));
+        }
+
+        private void InitializeAstraAvatarBrush()
+        {
+            string avatarPath = GetAstraAvatarPath();
+            try
+            {
+                BitmapImage? bitmap = AssetPathHelper.LoadBitmap("astra.jpg", 96);
+                if (bitmap == null)
+                    return;
+
+                astraAvatarBrush = new ImageBrush(bitmap)
+                {
+                    Stretch = Stretch.UniformToFill
+                };
+
+                if (HeaderAstraAvatarBrush != null)
+                    HeaderAstraAvatarBrush.ImageSource = bitmap;
+            }
+            catch
+            {
+                astraAvatarBrush = null;
+            }
+        }
+
+        private void AstraAvatar_Loaded(object sender, RoutedEventArgs e)
+        {
+            if (sender is WpfEllipse ellipse && astraAvatarBrush != null)
+                ellipse.Fill = astraAvatarBrush.CloneCurrentValue();
+        }
+
+        private static string GetAstraAvatarPath()
+        {
+            return AssetPathHelper.GetAssetPath("astra.jpg");
+        }
+
         private async void BtnSend_Click(object sender, RoutedEventArgs e) => await SendMessage();
 
         private async void InputBox_KeyDown(object sender, System.Windows.Input.KeyEventArgs e)
         {
-            if (e.Key == Key.Enter && Keyboard.Modifiers == ModifierKeys.Control)
+            if (e.Key == Key.Enter && (Keyboard.Modifiers & ModifierKeys.Control) == ModifierKeys.Control)
             {
                 int caret = InputBox.CaretIndex;
                 InputBox.Text = InputBox.Text.Insert(caret, Environment.NewLine);
@@ -140,25 +191,31 @@ namespace AstraCosmeris_
 
             if (AstraLocalAgent.TryHandleImmediateLocalMessage(parentPet, userText, out _))
             {
-                RefreshAfterMessages();
+                RefreshAfterMessages(incomingMessage: true);
                 parentPet.ChangeState(PetState.Happy);
                 return;
             }
 
             if (!AstraBrain.CanUseCloudBrain() && AstraLocalAgent.TryHandleLocalMessage(parentPet, userText, out _))
             {
-                RefreshAfterMessages();
+                RefreshAfterMessages(incomingMessage: true);
                 parentPet.ChangeState(PetState.Happy);
                 return;
             }
 
-            isSending = true;
-            BtnSend.IsEnabled = false;
             DataManager.AddChatMessage("user", userText, "chat");
             RefreshAfterMessages();
 
+            await RequestAstraReplyAsync();
+        }
+
+        private async Task RequestAstraReplyAsync()
+        {
+            isSending = true;
+            BtnSend.IsEnabled = false;
+
             parentPet.ChangeState(PetState.Thinking);
-            TypingStatus.Text = "Astra đang suy nghĩ, tớ sẽ quay lại ngay~";
+            TypingStatus.Text = LanguageManager.TranslateLiteral("Astra is thinking. I'll be right back~");
 
             try
             {
@@ -174,17 +231,20 @@ namespace AstraCosmeris_
                 isSending = false;
                 BtnSend.IsEnabled = true;
                 TypingStatus.Text = "";
-                RefreshAfterMessages();
+                RefreshAfterMessages(incomingMessage: true);
                 InputBox.Focus();
             }
         }
 
-        private void BtnAttach_Click(object sender, RoutedEventArgs e)
+        private async void BtnAttach_Click(object sender, RoutedEventArgs e)
         {
+            if (isSending)
+                return;
+
             var dialog = new Microsoft.Win32.OpenFileDialog
             {
-                Title = "Chọn file hoặc ảnh để gửi",
-                Filter = "Tất cả file|*.*|Ảnh|*.png;*.jpg;*.jpeg;*.gif;*.bmp;*.webp|Văn bản|*.txt;*.md;*.json;*.cs;*.xaml"
+                Title = LanguageManager.TranslateLiteral("Choose a file or image to send"),
+                Filter = "All files|*.*|Images|*.png;*.jpg;*.jpeg;*.gif;*.bmp;*.webp|Text files|*.txt;*.md;*.json;*.cs;*.xaml"
             };
 
             if (dialog.ShowDialog(this) != true)
@@ -192,12 +252,16 @@ namespace AstraCosmeris_
 
             string path = dialog.FileName;
             string fileName = Path.GetFileName(path);
-            string message = IsImageFile(path)
-                ? $"![{fileName}]({path})"
-                : $"Đã gửi file: [{fileName}]({path})";
+            bool isImage = IsImageFile(path);
+            string message = isImage
+                ? $"![{fileName}]({path})\n\n{LanguageManager.TranslateLiteral("Please confirm that you can see this image and briefly describe what is visible.")}"
+                : $"{LanguageManager.TranslateLiteral("Sent file")}: [{fileName}]({path})";
 
             DataManager.AddChatMessage("user", message, "attachment");
             RefreshAfterMessages();
+
+            if (isImage)
+                await RequestAstraReplyAsync();
         }
 
         private void BtnNewThread_Click(object sender, RoutedEventArgs e)
@@ -230,12 +294,12 @@ namespace AstraCosmeris_
 
         private void BtnAddFriend_Click(object sender, RoutedEventArgs e)
         {
-            SidebarStatus.Text = "Thêm bạn sẽ được nối vào hệ thống tài khoản sau.";
+            SidebarStatus.Text = LanguageManager.TranslateLiteral("Add-friend support will connect to the account system later.");
         }
 
         private void BtnRequests_Click(object sender, RoutedEventArgs e)
         {
-            SidebarStatus.Text = "Chưa có tin nhắn chờ.";
+            SidebarStatus.Text = LanguageManager.TranslateLiteral("There are no pending messages.");
         }
 
         private void ThreadList_SelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -247,7 +311,7 @@ namespace AstraCosmeris_
                 DataManager.SwitchChatThread(thread.Id);
 
             ShowChatPage();
-            RefreshAfterMessages();
+            RefreshAfterMessages(scrollToEnd: true);
             InputBox.Focus();
         }
 
@@ -263,24 +327,57 @@ namespace AstraCosmeris_
             ThreadList.SelectionChanged += ThreadList_SelectionChanged;
         }
 
-        private void RefreshAfterMessages()
+        private void RefreshAfterMessages(bool scrollToEnd = false, bool incomingMessage = false)
         {
+            double previousOffset = ChatScroll.VerticalOffset;
+            bool shouldFollowLatest = scrollToEnd || isFollowingLatest;
+            suppressFollowStateUpdate = true;
+            BindCurrentThreadMessages();
             ChatList.Items.Refresh();
             RefreshThreadList();
-            SmoothScrollToEnd();
+
+            Dispatcher.BeginInvoke(new Action(() =>
+            {
+                ChatScroll.UpdateLayout();
+                if (shouldFollowLatest)
+                {
+                    ClearPendingNewMessages();
+                    SmoothScrollToEnd();
+                }
+                else
+                {
+                    ChatScroll.ScrollToVerticalOffset(Math.Min(previousOffset, ChatScroll.ScrollableHeight));
+                    if (incomingMessage)
+                        AddPendingNewMessage();
+                }
+
+                Dispatcher.BeginInvoke(new Action(() => suppressFollowStateUpdate = false), DispatcherPriority.ContextIdle);
+            }), DispatcherPriority.Loaded);
+        }
+
+        private void BindCurrentThreadMessages()
+        {
+            ChatList.ItemsSource = DataManager.GetCurrentChatThread().Messages
+                .Select(message => new Dictionary<string, string>
+                {
+                    ["role"] = message.Role,
+                    ["content"] = message.Content,
+                    ["source"] = message.Source
+                })
+                .ToList();
         }
 
         private void ShowChatPage(bool instant = false)
         {
             ApplyAstraAlias();
-            TxtChatSubtitle.Text = "Đang trò chuyện";
+            TxtChatSubtitle.Text = LanguageManager.TranslateLiteral("Talking now");
             AnimatePage(ChatPage, NewChatPage, instant);
         }
 
         private void ShowNewChatPage()
         {
-            TxtChatTitle.Text = "Chat mới";
-            TxtChatSubtitle.Text = "Chọn người để nhắn";
+            TxtChatTitle.Text = LanguageManager.TranslateLiteral("New chat");
+            TxtChatSubtitle.Text = LanguageManager.TranslateLiteral("Choose someone to message");
             TxtFriendSearch.Text = "";
             KnownPeopleList.ItemsSource = knownPeople;
             AnimatePage(NewChatPage, ChatPage, instant: false);
@@ -341,6 +438,8 @@ namespace AstraCosmeris_
 
         private void SmoothScrollToEnd(bool immediate = false)
         {
+            isFollowingLatest = true;
+            ClearPendingNewMessages();
             ChatScroll.UpdateLayout();
             smoothScrollTarget = ChatScroll.ScrollableHeight;
             if (immediate)
@@ -378,6 +477,8 @@ namespace AstraCosmeris_
                 return;
 
             e.Handled = true;
+            if (e.Delta > 0)
+                isFollowingLatest = false;
             ChatScroll.UpdateLayout();
 
             double baseOffset = smoothScrollTimer.IsEnabled ? smoothScrollTarget : ChatScroll.VerticalOffset;
@@ -387,6 +488,50 @@ namespace AstraCosmeris_
             smoothScrollTimer.Stop();
             smoothScrollTimer.Start();
         }
+
+        private void ChatScroll_ScrollChanged(object sender, ScrollChangedEventArgs e)
+        {
+            if (suppressFollowStateUpdate)
+                return;
+
+            if (IsNearBottom())
+            {
+                isFollowingLatest = true;
+                ClearPendingNewMessages();
+            }
+            else
+            {
+                isFollowingLatest = false;
+            }
+        }
+
+        private bool IsNearBottom() =>
+            ChatScroll.ScrollableHeight - ChatScroll.VerticalOffset <= FollowLatestThreshold;
+
+        private void AddPendingNewMessage()
+        {
+            pendingNewMessageCount = Math.Min(10, pendingNewMessageCount + 1);
+            if (TxtNewMessages == null || BtnNewMessages == null)
+                return;
+
+            bool vietnamese = LanguageManager.NormalizeLanguageCode(DataManager.Data.UiConfig.LanguageCode)
+                .Equals("vi", StringComparison.OrdinalIgnoreCase);
+            TxtNewMessages.Text = pendingNewMessageCount >= 10
+                ? (vietnamese ? "9+ tin nhắn mới" : "9+ New Messages")
+                : (vietnamese
+                    ? $"{pendingNewMessageCount} tin nhắn mới"
+                    : $"{pendingNewMessageCount} New Message{(pendingNewMessageCount == 1 ? "" : "s")}");
+            BtnNewMessages.Visibility = Visibility.Visible;
+        }
+
+        private void ClearPendingNewMessages()
+        {
+            pendingNewMessageCount = 0;
+            if (BtnNewMessages != null)
+                BtnNewMessages.Visibility = Visibility.Collapsed;
+        }
+
+        private void BtnNewMessages_Click(object sender, RoutedEventArgs e) => SmoothScrollToEnd();
 
         private void MarkdownText_Loaded(object sender, RoutedEventArgs e)
         {
@@ -409,12 +554,9 @@ namespace AstraCosmeris_
                 Match image = Regex.Match(line, @"^!\[(?<alt>[^\]]*)\]\((?<path>[^)]+)\)$");
                 if (image.Success && File.Exists(image.Groups["path"].Value))
                 {
-                    var bitmap = new BitmapImage();
-                    bitmap.BeginInit();
-                    bitmap.UriSource = new Uri(image.Groups["path"].Value, UriKind.Absolute);
-                    bitmap.DecodePixelWidth = 360;
-                    bitmap.CacheOption = BitmapCacheOption.OnLoad;
-                    bitmap.EndInit();
+                    BitmapImage? bitmap = AssetPathHelper.LoadBitmapFile(image.Groups["path"].Value, 360);
+                    if (bitmap == null)
+                        continue;
 
                     textBlock.Inlines.Add(new InlineUIContainer(new System.Windows.Controls.Image
                     {
@@ -478,8 +620,8 @@ namespace AstraCosmeris_
                 return;
 
             WpfContextMenu menu = CreateAstraContextMenu(sender as FrameworkElement ?? this);
-            menu.Items.Add(CreateMenuItem("Đổi tên cuộc trò chuyện", (_, _) => RenameThread(thread)));
-            menu.Items.Add(CreateMenuItem("Xóa cuộc trò chuyện", (_, _) => DeleteThread(thread)));
+            menu.Items.Add(CreateMenuItem("Rename conversation", (_, _) => RenameThread(thread)));
+            menu.Items.Add(CreateMenuItem("Delete conversation", (_, _) => DeleteThread(thread)));
             menu.IsOpen = true;
         }
 
@@ -488,13 +630,13 @@ namespace AstraCosmeris_
             e.Handled = true;
 
             WpfContextMenu menu = CreateAstraContextMenu(sender as FrameworkElement ?? this);
-            menu.Items.Add(CreateMenuItem("Đổi bí danh", (_, _) => RenameAstraAlias()));
-            menu.Items.Add(CreateMenuItem("Ghim người này", (_, _) => SidebarStatus.Text = "Astra đã được ghim trong danh sách."));
-            menu.Items.Add(CreateMenuItem("Tắt thông báo", (_, _) => SidebarStatus.Text = "Thông báo riêng cho Astra sẽ được nối vào hệ thống account sau."));
-            menu.Items.Add(CreateMenuItem("Xem hồ sơ", (_, _) => SidebarStatus.Text = "Hồ sơ Astra sẽ mở tại đây khi module friends/account sẵn sàng."));
+            menu.Items.Add(CreateMenuItem("Change alias", (_, _) => RenameAstraAlias()));
+            menu.Items.Add(CreateMenuItem("Pin this person", (_, _) => SidebarStatus.Text = LanguageManager.TranslateLiteral("Astra was pinned in the list.")));
+            menu.Items.Add(CreateMenuItem("Mute notifications", (_, _) => SidebarStatus.Text = LanguageManager.TranslateLiteral("Astra-specific notifications will connect to the account system later.")));
+            menu.Items.Add(CreateMenuItem("View profile", (_, _) => SidebarStatus.Text = LanguageManager.TranslateLiteral("Astra's profile will open here when the friends/account module is ready.")));
             menu.Items.Add(new Separator());
-            menu.Items.Add(CreateMenuItem("Xóa bạn", (_, _) => SidebarStatus.Text = "Astra là người mặc định của app nên không thể xóa khỏi danh sách."));
-            menu.Items.Add(CreateMenuItem("Chặn", (_, _) => SidebarStatus.Text = "Không thể chặn Astra trong bản nội bộ này."));
+            menu.Items.Add(CreateMenuItem("Remove friend", (_, _) => SidebarStatus.Text = LanguageManager.TranslateLiteral("Astra is the app's default person and cannot be removed from the list.")));
+            menu.Items.Add(CreateMenuItem("Block", (_, _) => SidebarStatus.Text = LanguageManager.TranslateLiteral("Astra cannot be blocked in this internal build.")));
             menu.IsOpen = true;
         }
 
@@ -503,9 +645,9 @@ namespace AstraCosmeris_
             e.Handled = true;
 
             WpfContextMenu menu = CreateAstraContextMenu(ChatPage);
-            menu.Items.Add(CreateMenuItem("Đổi nền phía mình...", (_, _) => ChooseChatBackground(applyBothSides: false)));
-            menu.Items.Add(CreateMenuItem("Đổi nền cả hai phía...", (_, _) => ChooseChatBackground(applyBothSides: true)));
-            menu.Items.Add(CreateMenuItem("Xóa nền chat", (_, _) => ClearChatBackground()));
+            menu.Items.Add(CreateMenuItem("Change my background...", (_, _) => ChooseChatBackground(applyBothSides: false)));
+            menu.Items.Add(CreateMenuItem("Change both backgrounds...", (_, _) => ChooseChatBackground(applyBothSides: true)));
+            menu.Items.Add(CreateMenuItem("Clear chat background", (_, _) => ClearChatBackground()));
             menu.IsOpen = true;
         }
 
@@ -516,12 +658,12 @@ namespace AstraCosmeris_
                 return;
 
             WpfContextMenu menu = CreateAstraContextMenu(sender as FrameworkElement ?? this);
-            menu.Items.Add(CreateMenuItem("Sao chép tin nhắn", (_, _) =>
+            menu.Items.Add(CreateMenuItem("Copy message", (_, _) =>
             {
                 if (message.TryGetValue("content", out string? content) && !string.IsNullOrEmpty(content))
                     WpfClipboard.SetText(content);
             }));
-            menu.Items.Add(CreateMenuItem("Xóa tin nhắn", (_, _) => DeleteMessage(message)));
+            menu.Items.Add(CreateMenuItem("Delete message", (_, _) => DeleteMessage(message)));
             menu.IsOpen = true;
         }
 
@@ -543,7 +685,7 @@ namespace AstraCosmeris_
         {
             var item = new WpfMenuItem
             {
-                Header = header,
+                Header = LanguageManager.TranslateLiteral(header),
                 Foreground = new SolidColorBrush(WpfColor.FromRgb(47, 50, 115)),
                 Padding = new Thickness(12, 8, 18, 8),
                 FontWeight = FontWeights.SemiBold
@@ -554,19 +696,23 @@ namespace AstraCosmeris_
 
         private void RenameThread(AstraChatThread thread)
         {
-            string? newTitle = ShowTextPrompt("Đổi tên chat", "Tên mới cho cuộc trò chuyện này:", thread.Title);
+            string? newTitle = ShowTextPrompt("Rename chat", "New name for this conversation:", thread.Title);
             if (string.IsNullOrWhiteSpace(newTitle))
                 return;
 
             thread.Title = newTitle.Trim();
             DataManager.SaveData();
             RefreshThreadList();
-            SidebarStatus.Text = "Đã đổi tên cuộc trò chuyện.";
+            SidebarStatus.Text = LanguageManager.TranslateLiteral("Conversation renamed.");
         }
 
         private void DeleteThread(AstraChatThread thread)
         {
-            if (!AstraDialogWindow.Confirm("Xóa cuộc trò chuyện?", $"Xóa \"{thread.Title}\" khỏi lịch sử Big Chat?", "Xóa", "Giữ lại"))
+            if (!AstraDialogWindow.Confirm(
+                    LanguageManager.TranslateLiteral("Delete conversation?"),
+                    LanguageManager.Format("runtime.chat.delete.body", "Delete \"{0}\" from Big Chat history?", thread.Title),
+                    LanguageManager.TranslateLiteral("Delete"),
+                    LanguageManager.TranslateLiteral("Keep")))
                 return;
 
             if (DataManager.Data.ChatThreads.Count <= 1)
@@ -586,7 +732,7 @@ namespace AstraCosmeris_
             DataManager.SaveData();
             RefreshAfterMessages();
             ShowChatPage();
-            SidebarStatus.Text = "Đã xóa cuộc trò chuyện.";
+            SidebarStatus.Text = LanguageManager.TranslateLiteral("Conversation deleted.");
         }
 
         private void DeleteMessage(Dictionary<string, string> visibleMessage)
@@ -606,13 +752,13 @@ namespace AstraCosmeris_
             DataManager.RebuildHistoryFromCurrentThread();
             DataManager.SaveData();
             RefreshAfterMessages();
-            SidebarStatus.Text = "Đã xóa tin nhắn.";
+            SidebarStatus.Text = LanguageManager.TranslateLiteral("Message deleted.");
         }
 
         private void RenameAstraAlias()
         {
             string currentName = GetAstraDisplayName();
-            string? alias = ShowTextPrompt("Đổi bí danh", "Cậu muốn gọi Astra là gì trong Big Chat?", currentName);
+            string? alias = ShowTextPrompt("Change alias", "What do you want to call Astra in Big Chat?", currentName);
             if (string.IsNullOrWhiteSpace(alias))
                 return;
 
@@ -620,15 +766,15 @@ namespace AstraCosmeris_
             DataManager.SaveData();
             ApplyAstraAlias();
             BuildKnownPeople();
-            SidebarStatus.Text = "Đã đổi bí danh.";
+            SidebarStatus.Text = LanguageManager.TranslateLiteral("Alias changed.");
         }
 
         private void ChooseChatBackground(bool applyBothSides)
         {
             var dialog = new WpfOpenFileDialog
             {
-                Title = "Chọn ảnh nền cho Big Chat",
-                Filter = "Ảnh|*.png;*.jpg;*.jpeg;*.bmp;*.gif;*.webp|Tất cả file|*.*"
+                Title = LanguageManager.TranslateLiteral("Choose a background image for Big Chat"),
+                Filter = "Images|*.png;*.jpg;*.jpeg;*.bmp;*.gif;*.webp|All files|*.*"
             };
 
             if (dialog.ShowDialog(this) != true)
@@ -638,7 +784,9 @@ namespace AstraCosmeris_
             DataManager.Data.AgentConfig.BigChatBackgroundAppliesToBothSides = applyBothSides;
             DataManager.SaveData();
             ApplyChatBackground();
-            SidebarStatus.Text = applyBothSides ? "Đã đổi nền cho cả hai phía." : "Đã đổi nền phía mình.";
+            SidebarStatus.Text = applyBothSides
+                ? LanguageManager.TranslateLiteral("Background changed for both sides.")
+                : LanguageManager.TranslateLiteral("My background changed.");
         }
 
         private void ClearChatBackground()
@@ -647,7 +795,7 @@ namespace AstraCosmeris_
             DataManager.Data.AgentConfig.BigChatBackgroundAppliesToBothSides = false;
             DataManager.SaveData();
             ApplyChatBackground();
-            SidebarStatus.Text = "Đã xóa nền chat.";
+            SidebarStatus.Text = LanguageManager.TranslateLiteral("Chat background cleared.");
         }
 
         private void ApplyChatBackground()
@@ -664,12 +812,9 @@ namespace AstraCosmeris_
 
             try
             {
-                var bitmap = new BitmapImage();
-                bitmap.BeginInit();
-                bitmap.UriSource = new Uri(path, UriKind.Absolute);
-                bitmap.CacheOption = BitmapCacheOption.OnLoad;
-                bitmap.EndInit();
-                bitmap.Freeze();
+                BitmapImage? bitmap = AssetPathHelper.LoadBitmapFile(path);
+                if (bitmap == null)
+                    throw new InvalidOperationException("The selected background image could not be loaded.");
 
                 ChatPage.Background = new ImageBrush(bitmap)
                 {
@@ -701,6 +846,8 @@ namespace AstraCosmeris_
 
         private string? ShowTextPrompt(string title, string message, string currentValue)
         {
+            title = LanguageManager.TranslateLiteral(title);
+            message = LanguageManager.TranslateLiteral(message);
             string? result = null;
             var dialog = new Window
             {
@@ -835,7 +982,7 @@ namespace AstraCosmeris_
         {
             knownPeople.Clear();
             string astraName = GetAstraDisplayName();
-            knownPeople.Add(new ChatPerson(astraName, "Trợ lý trong hệ sinh thái Astra", "assets/astra.jpg"));
+            knownPeople.Add(new ChatPerson(astraName, LanguageManager.TranslateLiteral("Assistant in the Astra ecosystem"), GetAstraAvatarPath()));
             KnownPeopleList.ItemsSource = knownPeople;
             if (AstraPersonName != null)
                 AstraPersonName.Text = astraName;
@@ -866,20 +1013,25 @@ namespace AstraCosmeris_
             {
                 SetWindowBounds(restoreBounds);
                 isMaximized = false;
-                BtnMaximize.Content = "□";
+                SetMaximizeIcon("UI/maximize.png");
                 return;
             }
 
             restoreBounds = new Rect(Left, Top, ActualWidth, ActualHeight);
-            Rect workArea = SystemParameters.WorkArea;
+            Rect workArea = MonitorWorkAreaHelper.GetWorkArea(this);
             isMaximized = true;
-            BtnMaximize.Content = "❐";
+            SetMaximizeIcon("UI/un-maximize.png");
 
             SetWindowBounds(new Rect(
                 workArea.Left + 6,
                 workArea.Top + 6,
                 Math.Max(MinWidth, workArea.Width - 12),
                 Math.Max(MinHeight, workArea.Height - 12)));
+        }
+
+        private void SetMaximizeIcon(string source)
+        {
+            BtnMaximizeIcon.Source = AssetPathHelper.LoadBitmap(source);
         }
 
         private void ResizeFromLeft(double horizontalChange)

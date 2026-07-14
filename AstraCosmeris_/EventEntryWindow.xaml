@@ -164,7 +164,7 @@
 
             <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Margin="15,0,20,20">
                 <TextBlock x:Name="TxtStatus" Text="" Foreground="#FF4C4C" VerticalAlignment="Center" Margin="0,0,15,0" FontSize="14" FontWeight="Bold"/>
-                <Button Content="💾 Lưu Sự Kiện" FontSize="17" FontWeight="Heavy" Background="#2F3273" Foreground="White" Padding="20,10" BorderThickness="0" Cursor="Hand" Click="BtnSave_Click">
+                <Button Content="💾 Save Event" FontSize="17" FontWeight="Heavy" Background="#2F3273" Foreground="White" Padding="20,10" BorderThickness="0" Cursor="Hand" Click="BtnSave_Click">
                     <Button.Resources>
                         <Style TargetType="Border">
                             <Setter Property="CornerRadius" Value="12"/>

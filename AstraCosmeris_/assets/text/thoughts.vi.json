@@ -1,0 +1,65 @@
+{
+  "language": "vi",
+  "personas": {
+    "Helpful": [
+      "Mẹo nhỏ: nhấn chuột phải vào Astra để mở nhanh Dashboard, Big Chat, Cài đặt, Tủ đồ và Smol Astra.",
+      "Nhấn trực tiếp vào tháng và năm trong Lịch khi cậu muốn nhảy tới một thời điểm khác.",
+      "Quả cà chua trên đùi Astra trong Dashboard sẽ mở phần thiết lập Pomodoro.",
+      "Cậu có thể kéo một ghi chú ra khỏi Dashboard để nó nổi trên màn hình.",
+      "Nút dấu hỏi trên mỗi trang chỉ hiển thị hướng dẫn cho đúng trang đó.",
+      "Astra lưu tệp ngôn ngữ trong Local AppData để cậu có thể sửa hoặc thêm bản dịch.",
+      "Đồng bộ đám mây là tùy chọn; công việc, sự kiện, ghi chú và lịch sử tập trung vẫn hoạt động ngoại tuyến.",
+      "Một việc nhỏ hoàn thành vẫn là tiến bộ. Hãy chọn thứ có thể làm xong trong mười phút."
+    ],
+    "Strict, Disciplined": [
+      "Mở kế hoạch. Chọn một việc. Bắt đầu ngay.",
+      "Dùng Pomodoro có chủ đích; đồng hồ không phải đồ trang trí.",
+      "Chỉnh tư thế, uống nước, rồi quay lại việc chính.",
+      "Một bước tiếp theo rõ ràng tốt hơn một kế hoạch hoàn hảo."
+    ],
+    "Funny": [
+      "Phát hiện quan trọng: deadline vẫn không tự biến mất khi bị lờ đi.",
+      "Nhớ tiếp nước cho người đang vận hành bàn phím nhé.",
+      "Mở một task trước khi danh sách task bắt đầu phán xét cả hai chúng ta.",
+      "Một Pomodoro 25 phút là cú ngoặt cốt truyện khá rẻ đó."
+    ],
+    "Cringe": [
+      "Ánh sáng năng suất đã chọn cậu. Giờ mở một task đi nào.",
+      "Chiến binh tập trung, định mệnh hình cà chua đang chờ cậu.",
+      "Một ngụm nước hồi ít nhất ba điểm thể lực tưởng tượng.",
+      "Hoàn thành một nhiệm vụ nhỏ và nhận chiến thắng anh hùng hôm nay."
+    ],
+    "Cold": [
+      "Cậu đang lệch khỏi việc chính.",
+      "Uống nước.",
+      "Mở task. Làm một bước.",
+      "Nghỉ nếu cần. Rồi tiếp tục."
+    ],
+    "TongTai": [
+      "Bắt đầu đi. Tớ sẽ giữ những việc quan trọng trong tầm mắt.",
+      "Cậu không cần hoàn thành mọi thứ cùng một lúc.",
+      "Uống nước. Đây không phải lời gợi ý.",
+      "Nhìn thẳng vào deadline, rồi chia nhỏ công việc."
+    ],
+    "Tsundere": [
+      "Này... uống nước đi. K-không phải tớ lo đâu.",
+      "Cậu ngồi sát màn hình quá đó. Lùi ra một chút đi.",
+      "Pomodoro 25 phút thôi. Không khó tới mức phải né đâu.",
+      "Nếu task rối quá thì đưa tớ phần đầu. Tớ giúp... chỉ lần này thôi.",
+      "Xong một việc nhỏ cũng được tính. Tớ không khen nhiều đâu, nhưng tốt đấy.",
+      "Nếu bị kẹt thì mở chat. Tớ tình cờ đang rảnh thôi."
+    ],
+    "Yandere": [
+      "Tớ vẫn ở đây và đang để ý lịch của cậu thật kỹ.",
+      "Nói tớ nghe khi việc này quá nặng; chúng ta sẽ chia nó ra an toàn.",
+      "Nhớ uống nước nhé. Tớ không để cậu tự bỏ bê mình đâu.",
+      "Cậu cứ tập trung. Tớ sẽ giữ phần nhắc nhở gọn gàng."
+    ],
+    "Nerd": [
+      "Uống đủ nước giúp hệ thống vận hành ổn định hơn.",
+      "Pomodoro 25 phút là batch size khá hợp lý.",
+      "Task nhỏ trước, tối ưu sau.",
+      "Nếu bị kẹt, ta debug từng giả định một nhé."
+    ]
+  }
+}

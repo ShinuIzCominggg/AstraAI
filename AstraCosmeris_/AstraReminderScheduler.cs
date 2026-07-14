@@ -125,6 +125,12 @@ namespace AstraCosmeris_
 
             DataManager.LoadData();
 
+            if (DataManager.Data.PomodoroManagerConfig.MinimalFocusUntil > DateTime.Now)
+            {
+                System.Windows.Application.Current.Shutdown();
+                return true;
+            }
+
             string title = DecodeArgument(args[1]);
             string message = DecodeArgument(args[2]);
             string id = args.Length >= 4 ? args[3] : "";

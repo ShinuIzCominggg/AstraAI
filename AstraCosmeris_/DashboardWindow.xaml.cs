@@ -14,10 +14,10 @@ namespace AstraCosmeris_
     public partial class DashboardWindow : Window
     {
         private DispatcherTimer clockTimer;
-        private UcCalendar viewCalendar = new UcCalendar();
-        private UcNotes viewNotes = new UcNotes();
-        private UcTasks viewTasks = new UcTasks();
-        private UcCanvas viewCanvas;
+        private UcCalendar? viewCalendar;
+        private UcNotes? viewNotes;
+        private UcTasks? viewTasks;
+        private UcCanvas? viewCanvas;
         private bool isAnimating = false;
         private bool isSidebarVisible = true;
         private DispatcherTimer? sidebarTimer;
@@ -25,6 +25,7 @@ namespace AstraCosmeris_
         public DashboardWindow()
         {
             InitializeComponent();
+            ApplyDashboardDesign();
 
             // Gọi hàm thay đồ ngay lúc khởi tạo
             RefreshOutfit();
@@ -34,8 +35,18 @@ namespace AstraCosmeris_
             clockTimer.Start();
             IsVisibleChanged += DashboardWindow_IsVisibleChanged;
 
+            viewCalendar = new UcCalendar();
             MainContent.Content = viewCalendar;
-            viewCanvas = new UcCanvas(this);
+            RenderAstraHelpArc();
+        }
+
+        private void ApplyDashboardDesign()
+        {
+            bool useClassic = DataManager.NormalizeUiDesign(DataManager.Data.UiConfig.DashboardDesign) == "Classic";
+            ModernNavGrid.Visibility = useClassic ? Visibility.Collapsed : Visibility.Visible;
+            ClassicNavGrid.Visibility = useClassic ? Visibility.Visible : Visibility.Collapsed;
+            Canvas.SetTop(AstraImage, useClassic ? 404 : 382);
+            Canvas.SetTop(BtnDashboardTomato, useClassic ? 556 : 538);
         }
 
         // 👉 TÁCH RIÊNG HÀM THAY ĐỒ RA ĐỂ GỌI TỪ BÊN NGOÀI
@@ -46,39 +57,12 @@ namespace AstraCosmeris_
 
             if (string.IsNullOrEmpty(outfit) || outfit == "Default")
             {
-                AstraImage.Source = LoadFrozenImage($"/assets/{state}/{state}.png", UriKind.RelativeOrAbsolute);
+                AstraImage.Source = AssetPathHelper.LoadBitmap($"{state}/{state}.png", 360);
             }
             else
             {
-                string imagePath = Path.Combine(AssetPathHelper.AssetsRoot, state, "wardrobe", outfit, $"{state}_{outfit}.png");
-
-                if (AssetPathHelper.IsInsideAssets(imagePath) && File.Exists(imagePath))
-                {
-                    AstraImage.Source = LoadFrozenImage(imagePath, UriKind.Absolute);
-                }
-                else
-                {
-                    AstraImage.Source = LoadFrozenImage($"/assets/{state}/{state}.png", UriKind.RelativeOrAbsolute);
-                }
-            }
-        }
-
-        private static BitmapImage? LoadFrozenImage(string uri, UriKind uriKind)
-        {
-            try
-            {
-                var bitmap = new BitmapImage();
-                bitmap.BeginInit();
-                bitmap.UriSource = new Uri(uri, uriKind);
-                bitmap.DecodePixelWidth = 360;
-                bitmap.CacheOption = BitmapCacheOption.OnLoad;
-                bitmap.EndInit();
-                bitmap.Freeze();
-                return bitmap;
-            }
-            catch
-            {
-                return null;
+                AstraImage.Source = AssetPathHelper.LoadBitmap($"{state}/wardrobe/{outfit}/{state}_{outfit}.png", 360)
+                    ?? AssetPathHelper.LoadBitmap($"{state}/{state}.png", 360);
             }
         }
 
@@ -154,10 +138,58 @@ namespace AstraCosmeris_
             MainContent.BeginAnimation(OpacityProperty, fadeOut);
         }
 
-        private void BtnCalendar_Click(object sender, RoutedEventArgs e) => SwitchTab(viewCalendar);
-        private void BtnNotes_Click(object sender, RoutedEventArgs e) => SwitchTab(viewNotes);
-        private void BtnTasks_Click(object sender, RoutedEventArgs e) => SwitchTab(viewTasks);
-        private void BtnCanvas_Click(object sender, RoutedEventArgs e) => SwitchTab(viewCanvas);
+        private void BtnCalendar_Click(object sender, RoutedEventArgs e) => SwitchTab(viewCalendar ??= new UcCalendar());
+        private void BtnNotes_Click(object sender, RoutedEventArgs e) => SwitchTab(viewNotes ??= new UcNotes());
+        private void BtnTasks_Click(object sender, RoutedEventArgs e) => SwitchTab(viewTasks ??= new UcTasks());
+        private void BtnCanvas_Click(object sender, RoutedEventArgs e) => SwitchTab(viewCanvas ??= new UcCanvas(this));
+
+        private void AstraHelpButton_Click(object sender, RoutedEventArgs e)
+        {
+            ShowAstraHelp(e);
+        }
+
+        private void Window_PreviewMouseLeftButtonUp(object sender, MouseButtonEventArgs e)
+        {
+            System.Windows.Point point = e.GetPosition(AstraSeatLayer);
+            bool insideSeatedAstra = point.X >= 0 &&
+                                     point.X <= AstraSeatLayer.ActualWidth &&
+                                     point.Y >= 405 &&
+                                     point.Y <= AstraSeatLayer.ActualHeight;
+
+            if (!insideSeatedAstra)
+                return;
+
+            System.Windows.Point tomatoPoint = e.GetPosition(BtnDashboardTomato);
+            bool insideTomato = tomatoPoint.X >= 0 &&
+                                tomatoPoint.X <= BtnDashboardTomato.ActualWidth &&
+                                tomatoPoint.Y >= 0 &&
+                                tomatoPoint.Y <= BtnDashboardTomato.ActualHeight;
+            if (!insideTomato)
+                ShowAstraHelp(e);
+        }
+
+        private void ShowAstraHelp(RoutedEventArgs e)
+        {
+            e.Handled = true;
+            (string topic, string key, string fallback) = MainContent.Content switch
+            {
+                UcNotes => ("dashboard-notes", "help.notes", "Notes are quick scraps of information. Press + to make one, edit it directly, or drag its card out of Dashboard to keep it floating on the desktop."),
+                UcTasks => ("dashboard-tasks", "help.dashboard.tasks", "Tasks dated for this week appear here. Today and tomorrow are treated as urgent, while the remaining days stay in Upcoming."),
+                UcCanvas => ("dashboard-canvas", "help.dashboard.canvas", "Canvas is a free space for brainstorming, sketching relationships, and turning an idea into something you can see."),
+                _ => ("dashboard-calendar", "help.dashboard.calendar", "Click a day to add tasks or events. Existing plans appear as dots; click the month and year to jump, or choose the tomato to start Pomodoro.")
+            };
+
+            string message = LanguageManager.T(key, fallback);
+
+            MainWindow? main = System.Windows.Application.Current.Windows.OfType<MainWindow>().FirstOrDefault();
+            if (main != null)
+                GuidanceManager.ShowPageHelp(topic, main, message);
+        }
+
+        private void RenderAstraHelpArc()
+        {
+            AstraHelpPromptText.Text = LanguageManager.TranslateLiteral("Click on Astra to ask for help");
+        }
 
         private void BtnClose_Click(object sender, RoutedEventArgs e)
         {
@@ -257,11 +289,11 @@ namespace AstraCosmeris_
             var mainWindow = System.Windows.Application.Current.Windows.OfType<MainWindow>().FirstOrDefault();
 
             if (mainWindow != null && mainWindow.isFocusMode) return;
-            if (System.Windows.Application.Current.Windows.OfType<PomodoroSetupWindow>().Any()) return;
+            if (System.Windows.Application.Current.Windows.OfType<PomodoroManagerWindow>().Any(window => window.IsVisible)) return;
 
             if (mainWindow != null)
             {
-                mainWindow.OpenExclusiveWindow(new PomodoroSetupWindow(mainWindow));
+                mainWindow.OpenPomodoroManager();
             }
         }
 
@@ -285,6 +317,10 @@ namespace AstraCosmeris_
             sidebarTimer?.Stop();
             MainContent.Content = null;
             AstraImage.Source = null;
+            viewCalendar = null;
+            viewNotes = null;
+            viewTasks = null;
+            viewCanvas = null;
             MemoryOptimizer.TrimSoon();
             base.OnClosed(e);
         }

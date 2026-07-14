@@ -45,6 +45,7 @@ namespace AstraCosmeris_
         private void TxtContent_TextChanged(object sender, TextChangedEventArgs e)
         {
             NoteData.Content = TxtContent.Text;
+            NoteData.UpdatedAt = DateTime.Now;
             NoteManager.SaveNotes();
         }
 
@@ -95,7 +96,11 @@ namespace AstraCosmeris_
                     {
                         // KHÔNG CỘNG THÊM PIXEL NỮA - Kích thước chuẩn đét!
                         Rect myRect = new Rect(this.Left, this.Top, this.ActualWidth, this.ActualHeight);
-                        System.Windows.Point scrollScreenPos = notesScroll.PointToScreen(new System.Windows.Point(0, 0));
+                        System.Windows.Point physicalScrollPos = notesScroll.PointToScreen(new System.Windows.Point(0, 0));
+                        System.Windows.Point scrollScreenPos = MonitorWorkAreaHelper.ScreenPixelsToWpf(
+                            dash,
+                            physicalScrollPos.X,
+                            physicalScrollPos.Y);
                         Rect scrollRect = new Rect(scrollScreenPos.X, scrollScreenPos.Y, notesScroll.ActualWidth, notesScroll.ActualHeight);
 
                         // Chạm đúng vùng thì hiện viền đứt nét lên
@@ -125,7 +130,11 @@ namespace AstraCosmeris_
                         dropZone.Visibility = Visibility.Collapsed;
 
                         Rect myRect = new Rect(this.Left, this.Top, this.ActualWidth, this.ActualHeight);
-                        System.Windows.Point scrollScreenPos = notesScroll.PointToScreen(new System.Windows.Point(0, 0));
+                        System.Windows.Point physicalScrollPos = notesScroll.PointToScreen(new System.Windows.Point(0, 0));
+                        System.Windows.Point scrollScreenPos = MonitorWorkAreaHelper.ScreenPixelsToWpf(
+                            dash,
+                            physicalScrollPos.X,
+                            physicalScrollPos.Y);
                         Rect scrollRect = new Rect(scrollScreenPos.X, scrollScreenPos.Y, notesScroll.ActualWidth, notesScroll.ActualHeight);
 
                         // HÚT VÀO BẢNG CHÍNH
@@ -133,6 +142,7 @@ namespace AstraCosmeris_
                         {
                             NoteData.IsFloating = false;
                             NoteData.OrderIndex = DateTime.Now.Ticks;
+                            NoteData.UpdatedAt = DateTime.Now;
                             NoteManager.SaveNotes();
                             ucNotes.LoadNotes();
                             this.Close();
@@ -145,6 +155,7 @@ namespace AstraCosmeris_
             // Nhả ngoài Desktop thì sống kiếp trôi dạt
             NoteData.Left = this.Left;
             NoteData.Top = this.Top;
+            NoteData.UpdatedAt = DateTime.Now;
             NoteManager.SaveNotes();
         }
 
@@ -165,7 +176,10 @@ namespace AstraCosmeris_
             }
 
             NoteManager.AllNotes.Remove(NoteData);
+            DataManager.Data.CloudConfig.ItemDeleted[$"note:{NoteData.Id}"] = true;
+            DataManager.Data.CloudConfig.ItemUpdatedAt[$"note:{NoteData.Id}"] = DateTime.Now;
             NoteManager.SaveNotes();
+            DataManager.SaveData();
             this.Close();
         }
         protected override void OnClosed(EventArgs e)

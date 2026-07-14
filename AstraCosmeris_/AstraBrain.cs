@@ -13,7 +13,7 @@ namespace AstraCosmeris_
 {
     public static class AstraBrain
     {
-        private static readonly HttpClient _httpClient = new HttpClient { Timeout = TimeSpan.FromSeconds(45) };
+        private static readonly HttpClient _httpClient = new HttpClient { Timeout = TimeSpan.FromSeconds(120) };
         private static readonly Regex MarkdownImageRegex = new(@"!\[(?<alt>[^\]]*)\]\((?<path>[^)]+)\)", RegexOptions.Compiled);
         private const long MaxImageAttachmentBytes = 15L * 1024L * 1024L;
 
@@ -23,7 +23,7 @@ namespace AstraCosmeris_
             return data.ApiProvider == "Ollama" || !string.IsNullOrWhiteSpace(data.ApiKey);
         }
 
-        public static async Task<string> ThinkAndReply()
+        public static async Task<string> ThinkAndReply(string? oneShotUserPrompt = null, string? additionalSystemContext = null)
         {
             DataManager.NormalizeData();
             var data = DataManager.Data;
@@ -33,9 +33,22 @@ namespace AstraCosmeris_
                 ? DataManager.GetDefaultModelForProvider(provider)
                 : data.ApiModel.Trim();
 
+            // Use the complete persisted active thread so closing and reopening Astra does not
+            // discard conversational context. DataManager still bounds a thread to 1,000 messages.
+            var modelHistory = string.IsNullOrWhiteSpace(oneShotUserPrompt)
+                ? BuildHistoryItems(DataManager.GetModelHistory())
+                : BuildHistoryItems(new[]
+                {
+                    new Dictionary<string, string>
+                    {
+                        ["role"] = "user",
+                        ["content"] = oneShotUserPrompt
+                    }
+                });
             string factsJson = JsonSerializer.Serialize(data.Facts);
-            string systemContext = $"{data.SystemPrompt}\n\n{AstraLocalAgent.BuildToolSystemPrompt()}\n\n[USER FACTS/MEMORY]: {factsJson}";
-            var modelHistory = BuildHistoryItems(DataManager.GetModelHistory(24));
+            string responseLanguage = BuildResponseLanguageInstruction(modelHistory);
+            string extraContext = string.IsNullOrWhiteSpace(additionalSystemContext) ? "" : $"\n\n{additionalSystemContext}";
+            string systemContext = $"{data.SystemPrompt}\n\n{responseLanguage}\n\n{AstraLocalAgent.BuildToolSystemPrompt()}\n\n[USER FACTS/MEMORY]: {factsJson}{extraContext}";
 
             if (string.IsNullOrEmpty(apiKey) && provider != "Ollama")
                 return "Cậu chưa nhập API Key trong phần Cài đặt kìa!";
@@ -75,7 +88,7 @@ namespace AstraCosmeris_
                     response.EnsureSuccessStatusCode();
 
                     JsonNode? jsonNode = JsonNode.Parse(await response.Content.ReadAsStringAsync());
-                    return jsonNode?["choices"]?[0]?["message"]?["content"]?.ToString() ?? "Lỗi đọc JSON!";
+                    return jsonNode?["choices"]?[0]?["message"]?["content"]?.ToString() ?? ProviderResponseError(provider);
                 }
 
                 if (provider == "Gemini")
@@ -101,7 +114,7 @@ namespace AstraCosmeris_
                     response.EnsureSuccessStatusCode();
 
                     JsonNode? jsonNode = JsonNode.Parse(await response.Content.ReadAsStringAsync());
-                    return jsonNode?["candidates"]?[0]?["content"]?["parts"]?[0]?["text"]?.ToString() ?? "Lỗi JSON Gemini!";
+                    return jsonNode?["candidates"]?[0]?["content"]?["parts"]?[0]?["text"]?.ToString() ?? ProviderResponseError(provider);
                 }
 
                 if (provider == "Claude")
@@ -121,7 +134,7 @@ namespace AstraCosmeris_
                     response.EnsureSuccessStatusCode();
 
                     JsonNode? jsonNode = JsonNode.Parse(await response.Content.ReadAsStringAsync());
-                    return jsonNode?["content"]?[0]?["text"]?.ToString() ?? "Lỗi JSON Claude!";
+                    return jsonNode?["content"]?[0]?["text"]?.ToString() ?? ProviderResponseError(provider);
                 }
 
                 if (provider == "Ollama")
@@ -143,16 +156,56 @@ namespace AstraCosmeris_
                     response.EnsureSuccessStatusCode();
 
                     JsonNode? jsonNode = JsonNode.Parse(await response.Content.ReadAsStringAsync());
-                    return jsonNode?["message"]?["content"]?.ToString() ?? "Lỗi JSON Ollama!";
+                    return jsonNode?["message"]?["content"]?.ToString() ?? ProviderResponseError(provider);
                 }
+            }
+            catch (TaskCanceledException ex) when (!ex.CancellationToken.IsCancellationRequested)
+            {
+                return $"[{provider} ({targetModel})] The request timed out after 120 seconds. Please try again or choose a faster model.";
             }
             catch (Exception ex)
             {
-                return $"[Lỗi {provider} ({targetModel})] {MaskSecret(ex.Message, apiKey)}";
+                string errorLabel = IsVietnamese() ? "Lỗi" : "Error";
+                return $"[{errorLabel} {provider} ({targetModel})] {MaskSecret(ex.Message, apiKey)}";
             }
 
-            return "Provider này tớ chưa hỗ trợ!";
+            return IsVietnamese()
+                ? "Nhà cung cấp này chưa được hỗ trợ."
+                : "This provider is not supported.";
         }
+
+        private static bool IsVietnamese() =>
+            LanguageManager.NormalizeLanguageCode(DataManager.Data.UiConfig.LanguageCode)
+                .Equals("vi", StringComparison.OrdinalIgnoreCase);
+
+        private static string BuildResponseLanguageInstruction(IReadOnlyList<ChatHistoryItem> history)
+        {
+            string latestUserMessage = history.LastOrDefault(item => item.Role == "user")?.Text ?? "";
+            string? requestedLanguage = history
+                .Where(item => item.Role == "user")
+                .Reverse()
+                .Select(item => GetExplicitRequestedLanguage(item.Text))
+                .FirstOrDefault(language => !string.IsNullOrWhiteSpace(language));
+            if (!string.IsNullOrWhiteSpace(requestedLanguage))
+                return $"The user explicitly requested {requestedLanguage}. Reply in {requestedLanguage} until they request another language.";
+
+            return string.IsNullOrWhiteSpace(latestUserMessage)
+                ? (IsVietnamese() ? "Reply in Vietnamese." : "Reply in English.")
+                : "Reply in the same language as the latest user message. If the user explicitly asks for another language, use that requested language instead.";
+        }
+
+        private static string? GetExplicitRequestedLanguage(string text)
+        {
+            Match match = Regex.Match(
+                text ?? "",
+                @"\b(?:reply|respond|answer|speak|write|talk|use)\s+(?:to\s+me\s+)?(?:in|using)?\s*(English|Vietnamese|French|Spanish|German|Italian|Portuguese|Japanese|Korean|Chinese|Thai|Russian|Indonesian)\b",
+                RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+            return match.Success ? match.Groups[1].Value : null;
+        }
+
+        private static string ProviderResponseError(string provider) => IsVietnamese()
+            ? $"Không thể đọc phản hồi từ {provider}."
+            : $"Could not read the response from {provider}.";
 
         private static List<ChatHistoryItem> BuildHistoryItems(IEnumerable<Dictionary<string, string>> messages)
         {

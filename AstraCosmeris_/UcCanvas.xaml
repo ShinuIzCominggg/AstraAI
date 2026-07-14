@@ -64,7 +64,7 @@
 
         <Style x:Key="CanvasToolLabel" TargetType="TextBlock">
             <Setter Property="Foreground" Value="#2F3273"/>
-            <Setter Property="FontSize" Value="8.5"/>
+            <Setter Property="FontSize" Value="7.2"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
             <Setter Property="HorizontalAlignment" Value="Center"/>
             <Setter Property="TextAlignment" Value="Center"/>
@@ -74,6 +74,12 @@
         <Style x:Key="SoftSlider" TargetType="Slider" BasedOn="{StaticResource {x:Type Slider}}">
             <Setter Property="Margin" Value="0,4,0,10"/>
             <Setter Property="IsSnapToTickEnabled" Value="False"/>
+            <Style.Triggers>
+                <Trigger Property="IsEnabled" Value="False">
+                    <Setter Property="Opacity" Value="0.35"/>
+                    <Setter Property="Cursor" Value="Arrow"/>
+                </Trigger>
+            </Style.Triggers>
         </Style>
     </UserControl.Resources>
 
@@ -183,13 +189,13 @@
                         <Button Tag="Marker" ToolTip="Marker (2 / B / M)" Style="{StaticResource CanvasToolButton}" Click="ToolButton_Click">
                             <StackPanel>
                                 <TextBlock Text="🖌️" Style="{StaticResource CanvasToolEmoji}"/>
-                                <TextBlock Text="Mark" Style="{StaticResource CanvasToolLabel}"/>
+                                <TextBlock Text="Marker" Style="{StaticResource CanvasToolLabel}"/>
                             </StackPanel>
                         </Button>
                         <Button Tag="Highlighter" ToolTip="Highlighter (3 / L)" Style="{StaticResource CanvasToolButton}" Click="ToolButton_Click">
                             <StackPanel>
                                 <TextBlock Text="🖍️" Style="{StaticResource CanvasToolEmoji}"/>
-                                <TextBlock Text="Hi" Style="{StaticResource CanvasToolLabel}"/>
+                                <TextBlock Text="Highlighter" Style="{StaticResource CanvasToolLabel}"/>
                             </StackPanel>
                         </Button>
                         <Button Tag="Pencil" ToolTip="Pencil (4 / N)" Style="{StaticResource CanvasToolButton}" Click="ToolButton_Click">
@@ -203,7 +209,7 @@
                         <Button Tag="Calligraphy" ToolTip="Calligraphy (5 / C)" Style="{StaticResource CanvasToolButton}" Click="ToolButton_Click">
                             <StackPanel>
                                 <TextBlock Text="🪶" Style="{StaticResource CanvasToolEmoji}"/>
-                                <TextBlock Text="Cal" Style="{StaticResource CanvasToolLabel}"/>
+                                <TextBlock Text="Calligraphy" Style="{StaticResource CanvasToolLabel}"/>
                             </StackPanel>
                         </Button>
                         <Button Tag="Eraser" ToolTip="Erase strokes (6 / E)" Style="{StaticResource CanvasToolButton}" Click="ToolButton_Click">
@@ -226,16 +232,16 @@
                         </Button>
                     </StackPanel>
 
-                    <TextBlock Text="Size" FontSize="12" Foreground="#2F3273"/>
+                    <TextBlock x:Name="BrushSizeLabel" Text="Size" FontSize="12" Foreground="#2F3273"/>
                     <Slider x:Name="SizeSlider" Minimum="1" Maximum="64" Value="5" Style="{StaticResource SoftSlider}" ValueChanged="SizeSlider_ValueChanged"/>
-                    <TextBlock Text="Opacity" FontSize="12" Foreground="#2F3273"/>
+                    <TextBlock x:Name="BrushOpacityLabel" Text="Opacity" FontSize="12" Foreground="#2F3273"/>
                     <Slider x:Name="OpacitySlider" Minimum="0.1" Maximum="1" Value="1" Style="{StaticResource SoftSlider}" ValueChanged="OpacitySlider_ValueChanged"/>
-                    <TextBlock Text="Brightness" FontSize="12" Foreground="#2F3273"/>
+                    <TextBlock x:Name="BrushBrightnessLabel" Text="Brightness" FontSize="12" Foreground="#2F3273"/>
                     <Slider x:Name="BrightnessSlider" Minimum="0" Maximum="1" Value="1" Style="{StaticResource SoftSlider}" ValueChanged="BrightnessSlider_ValueChanged"/>
                     <TextBlock Text="Zoom" FontSize="12" Foreground="#2F3273"/>
                     <Slider x:Name="ZoomSlider" Minimum="0.25" Maximum="3" Value="1" Style="{StaticResource SoftSlider}" ValueChanged="ZoomSlider_ValueChanged"/>
 
-                    <Grid Margin="0,8,0,10">
+                    <Grid x:Name="ColorPickerPanel" Margin="0,8,0,10">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="Auto"/>
                             <ColumnDefinition Width="*"/>
@@ -253,7 +259,7 @@
                         </StackPanel>
                     </Grid>
 
-                    <Grid Margin="0,0,0,12">
+                    <Grid x:Name="ColorCodePanel" Margin="0,0,0,12">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*"/>
                             <ColumnDefinition Width="58"/>
@@ -262,7 +268,7 @@
                         <Button Grid.Column="1" Content="Apply" FontSize="12" Padding="4" Click="ColorCodeApply_Click"/>
                     </Grid>
 
-                    <UniformGrid Columns="6" Margin="0,0,0,14">
+                    <UniformGrid x:Name="ColorSwatchesPanel" Columns="6" Margin="0,0,0,14">
                         <Button Background="#000000" Tag="#000000" Width="28" Height="28" Margin="3" Click="Swatch_Click"/>
                         <Button Background="#EF476F" Tag="#EF476F" Width="28" Height="28" Margin="3" Click="Swatch_Click"/>
                         <Button Background="#F78C6B" Tag="#F78C6B" Width="28" Height="28" Margin="3" Click="Swatch_Click"/>
@@ -299,7 +305,7 @@
                         <Button ToolTip="Hide/show sidebar (Tab)" Style="{StaticResource CanvasToolButton}" Click="MenuToggleSidebar_Click">
                             <StackPanel>
                                 <TextBlock Text="🧰" Style="{StaticResource CanvasToolEmoji}"/>
-                                <TextBlock Text="Side" Style="{StaticResource CanvasToolLabel}"/>
+                                <TextBlock Text="Sidebar" Style="{StaticResource CanvasToolLabel}"/>
                             </StackPanel>
                         </Button>
                     </StackPanel>
@@ -308,7 +314,7 @@
                         <Button ToolTip="Fullscreen (F11)" Style="{StaticResource CanvasToolButton}" Click="MenuFullScreen_Click">
                             <StackPanel>
                                 <TextBlock Text="⛶" Style="{StaticResource CanvasToolEmoji}"/>
-                                <TextBlock Text="Full" Style="{StaticResource CanvasToolLabel}"/>
+                                <TextBlock Text="Fullscreen" Style="{StaticResource CanvasToolLabel}"/>
                             </StackPanel>
                         </Button>
                         <Button ToolTip="Export PNG (Ctrl+S)" Style="{StaticResource CanvasToolButton}" Click="MenuExport_Click">

@@ -9,9 +9,13 @@
         </Grid.RowDefinitions>
 
         <Grid Grid.Row="0" Margin="0,0,0,25">
-            <TextBlock Text="📝 Notes Overview" FontSize="36" FontWeight="Bold" Foreground="#2F3273" VerticalAlignment="Center"/>
-            <Button Content="+" FontSize="35" FontWeight="Bold" Foreground="White" Background="#FF6B6B" 
-                    HorizontalAlignment="Right" Width="50" Height="50" Cursor="Hand" Click="BtnAddNote_Click" ToolTip="Tạo Note Mới">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <TextBlock x:Name="TxtNotesTitle" Text="📝 Notes Overview" FontSize="36" FontWeight="Bold" Foreground="#2F3273" VerticalAlignment="Center"/>
+            <Button x:Name="BtnAddNote" Grid.Column="1" Content="+" FontSize="35" FontWeight="Bold" Foreground="White" Background="#FF6B6B"
+                    HorizontalAlignment="Right" Width="50" Height="50" Cursor="Hand" Click="BtnAddNote_Click" ToolTip="Create New Note">
                 <Button.Resources>
                     <Style TargetType="Border">
                         <Setter Property="CornerRadius" Value="25"/>
@@ -24,9 +28,17 @@
             <WrapPanel x:Name="NotesContainer" Orientation="Horizontal"/>
         </ScrollViewer>
 
+        <Border x:Name="EmptyNotesPlaceholder" Grid.Row="1" Margin="70,55" Padding="34"
+                Background="#18FFFFFF" BorderBrush="#552F3273" BorderThickness="2" CornerRadius="18"
+                IsHitTestVisible="False" Visibility="Collapsed">
+            <TextBlock x:Name="TxtEmptyNotes" Text="No notes yet.&#x0a;Press + to create the first one."
+                       Foreground="#2F3273" Opacity="0.62" FontSize="24" FontWeight="SemiBold"
+                       TextAlignment="Center" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+        </Border>
+
         <Grid x:Name="DropZoneOverlay" Grid.Row="1" Visibility="Collapsed" Background="#CCFDF8E2">
             <Rectangle Stroke="#2F3273" StrokeThickness="4" StrokeDashArray="6 6" RadiusX="15" RadiusY="15" Margin="5"/>
-            <TextBlock Text="Kéo thả vào đây để dính 📌" FontSize="26" FontWeight="Bold" Foreground="#2F3273" HorizontalAlignment="Center" VerticalAlignment="Center" Opacity="0.7"/>
+            <TextBlock x:Name="TxtDropNote" Text="Drag here to attach 📌" FontSize="26" FontWeight="Bold" Foreground="#2F3273" HorizontalAlignment="Center" VerticalAlignment="Center" Opacity="0.7"/>
         </Grid>
     </Grid>
 </UserControl>

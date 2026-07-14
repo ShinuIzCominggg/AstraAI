@@ -21,6 +21,10 @@ namespace AstraCosmeris_
 
         private AstraDialogWindow(string title, string message, string primaryText, string secondaryText, bool showSecondary)
         {
+            title = LanguageManager.TranslateLiteral(title);
+            message = LanguageManager.TranslateLiteral(message);
+            primaryText = LanguageManager.TranslateLiteral(primaryText);
+            secondaryText = LanguageManager.TranslateLiteral(secondaryText);
             AstraWindowTransitions.EnableSoftClose(this);
             Title = title;
             Width = 430;
@@ -119,7 +123,7 @@ namespace AstraCosmeris_
             };
         }
 
-        public static bool Confirm(string title, string message, string primaryText = "Đồng ý", string secondaryText = "Thôi")
+        public static bool Confirm(string title, string message, string primaryText = "Confirm", string secondaryText = "Cancel")
         {
             var dialog = new AstraDialogWindow(title, message, primaryText, secondaryText, showSecondary: true);
             AttachOwner(dialog);
@@ -127,7 +131,7 @@ namespace AstraCosmeris_
             return dialog.result;
         }
 
-        public static void ShowMessage(string title, string message, string primaryText = "Đã hiểu")
+        public static void ShowMessage(string title, string message, string primaryText = "Got it")
         {
             var dialog = new AstraDialogWindow(title, message, primaryText, "", showSecondary: false);
             AttachOwner(dialog);

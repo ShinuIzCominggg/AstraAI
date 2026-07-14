@@ -98,6 +98,7 @@ namespace AstraCosmeris_
                     if (!DataManager.Data.Stats.ContainsKey(today)) DataManager.Data.Stats[today] = new DailyStat();
 
                     DataManager.Data.Stats[today].TasksCompleted++;
+                    DataManager.Data.Stats[today].UpdatedAt = DateTime.Now;
                     DataManager.SaveData();
                 }
             }
@@ -112,16 +113,16 @@ namespace AstraCosmeris_
 
                 if (task.IsCrossed)
                 {
-                    System.Windows.Controls.MenuItem delItem = new System.Windows.Controls.MenuItem { Header = "🗑️ Xóa Task vĩnh viễn", Foreground = System.Windows.Media.Brushes.Red };
+                    System.Windows.Controls.MenuItem delItem = new System.Windows.Controls.MenuItem { Header = LanguageManager.TranslateLiteral("🗑️ Delete task permanently"), Foreground = System.Windows.Media.Brushes.Red };
                     delItem.Click += (s, args) => Tasks.Remove(task);
                     grid.ContextMenu.Items.Add(delItem);
                 }
                 else
                 {
-                    System.Windows.Controls.MenuItem crossItem = new System.Windows.Controls.MenuItem { Header = "❌ Gạch bỏ" };
+                    System.Windows.Controls.MenuItem crossItem = new System.Windows.Controls.MenuItem { Header = LanguageManager.TranslateLiteral("❌ Mark complete") };
                     crossItem.Click += (s, args) => task.IsCrossed = true;
 
-                    System.Windows.Controls.MenuItem subItem = new System.Windows.Controls.MenuItem { Header = "➕ Tạo Task con" };
+                    System.Windows.Controls.MenuItem subItem = new System.Windows.Controls.MenuItem { Header = LanguageManager.TranslateLiteral("➕ Create subtask") };
                     subItem.Click += (s, args) => MenuAddSubTask_Execute(task);
 
                     grid.ContextMenu.Items.Add(crossItem);

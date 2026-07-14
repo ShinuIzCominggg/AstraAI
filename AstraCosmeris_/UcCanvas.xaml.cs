@@ -27,6 +27,7 @@ namespace AstraCosmeris_
         private const double ArtboardSize = 9000;
         private const int ColorWheelSize = 220;
         private readonly DashboardWindow parentDash;
+        private readonly string canvasFilePath = DataManager.GetDataFilePath("canvas.isf");
         private readonly List<StrokeCollection> undoStack = new();
         private readonly Stack<StrokeCollection> redoStack = new();
         private readonly List<string> secretToolSequence = new();
@@ -53,6 +54,8 @@ namespace AstraCosmeris_
             parentDash = parent;
 
             Loaded += UcCanvas_Loaded;
+            Unloaded += UcCanvas_Unloaded;
+            LoadSavedStrokes();
             DrawCanvas.Strokes.StrokesChanged += Strokes_StrokesChanged;
 
             GenerateColorWheel();
@@ -61,9 +64,55 @@ namespace AstraCosmeris_
             RecordUndoSnapshot();
         }
 
+        private void LoadSavedStrokes()
+        {
+            if (!File.Exists(canvasFilePath))
+                return;
+
+            try
+            {
+                using FileStream stream = File.OpenRead(canvasFilePath);
+                DrawCanvas.Strokes = new StrokeCollection(stream);
+                RebuildStrokePreviewLayer();
+            }
+            catch
+            {
+                // Keep drawing available even if a previous save was interrupted.
+                DrawCanvas.Strokes = new StrokeCollection();
+            }
+        }
+
+        private void SaveCanvas()
+        {
+            try
+            {
+                string? directory = System.IO.Path.GetDirectoryName(canvasFilePath);
+                if (!string.IsNullOrWhiteSpace(directory))
+                    Directory.CreateDirectory(directory);
+
+                string tempPath = canvasFilePath + ".tmp";
+                using (FileStream stream = File.Create(tempPath))
+                    DrawCanvas.Strokes.Save(stream);
+
+                File.Move(tempPath, canvasFilePath, overwrite: true);
+            }
+            catch
+            {
+                // A transient persistence failure must not interrupt drawing.
+            }
+        }
+
+        private void UcCanvas_Unloaded(object sender, RoutedEventArgs e)
+        {
+            if (isManualStrokeInProgress)
+                FinishManualStroke();
+            SaveCanvas();
+        }
+
         private void UcCanvas_Loaded(object sender, RoutedEventArgs e)
         {
             CenterCanvas();
+            RebuildStrokePreviewLayer();
             FadeInToolbox();
             Keyboard.Focus(this);
         }
@@ -181,7 +230,7 @@ namespace AstraCosmeris_
                     case Key.D0:
                     case Key.NumPad0:
                         CenterCanvas(animated: true);
-                        CanvasStatusText.Text = "Canvas centered";
+                        CanvasStatusText.Text = LanguageManager.TranslateLiteral("Canvas centered");
                         e.Handled = true;
                         return;
                 }
@@ -305,23 +354,24 @@ namespace AstraCosmeris_
         private void ApplyTool(string tool)
         {
             currentTool = tool;
+            UpdateToolOptionAvailability();
 
             switch (tool)
             {
                 case "Eraser":
                     DrawCanvas.EditingMode = InkCanvasEditingMode.None;
                     DrawCanvas.Cursor = WpfCursors.Cross;
-                    CanvasStatusText.Text = "Eraser ready";
+                    CanvasStatusText.Text = LanguageManager.TranslateLiteral("Eraser ready");
                     break;
                 case "Hand":
                     DrawCanvas.EditingMode = InkCanvasEditingMode.None;
                     DrawCanvas.Cursor = WpfCursors.SizeAll;
-                    CanvasStatusText.Text = "Hand mode: drag the paper";
+                    CanvasStatusText.Text = LanguageManager.TranslateLiteral("Hand mode: drag the paper");
                     break;
                 case "Select":
                     DrawCanvas.EditingMode = InkCanvasEditingMode.None;
                     DrawCanvas.Cursor = WpfCursors.Arrow;
-                    CanvasStatusText.Text = "Select mode";
+                    CanvasStatusText.Text = LanguageManager.TranslateLiteral("Select mode");
                     break;
                 default:
                     DrawCanvas.EditingMode = InkCanvasEditingMode.None;
@@ -330,6 +380,26 @@ namespace AstraCosmeris_
                     CanvasStatusText.Text = $"{tool} ready";
                     break;
             }
+        }
+
+        private void UpdateToolOptionAvailability()
+        {
+            bool drawingToolSelected = drawingToolCycle.Contains(currentTool, StringComparer.OrdinalIgnoreCase);
+            SetBrushOptionState(BrushSizeLabel, drawingToolSelected);
+            SetBrushOptionState(SizeSlider, drawingToolSelected);
+            SetBrushOptionState(BrushOpacityLabel, drawingToolSelected);
+            SetBrushOptionState(OpacitySlider, drawingToolSelected);
+            SetBrushOptionState(BrushBrightnessLabel, drawingToolSelected);
+            SetBrushOptionState(BrightnessSlider, drawingToolSelected);
+            SetBrushOptionState(ColorPickerPanel, drawingToolSelected);
+            SetBrushOptionState(ColorCodePanel, drawingToolSelected);
+            SetBrushOptionState(ColorSwatchesPanel, drawingToolSelected);
+        }
+
+        private static void SetBrushOptionState(FrameworkElement element, bool isEnabled)
+        {
+            element.IsEnabled = isEnabled;
+            element.Opacity = isEnabled ? 1 : 0.35;
         }
 
         private void ApplyBrushPreset(string tool)
@@ -671,9 +741,9 @@ namespace AstraCosmeris_
             activeStroke = new Stroke(points, DrawCanvas.DefaultDrawingAttributes.Clone());
             activePreviewLine = CreatePreviewLine(activeStroke);
 
+            isManualStrokeInProgress = true;
             DrawCanvas.Strokes.Add(activeStroke);
             StrokePreviewLayer.Children.Add(activePreviewLine);
-            isManualStrokeInProgress = true;
             manualStrokeChanged = true;
         }
 
@@ -715,6 +785,7 @@ namespace AstraCosmeris_
             {
                 RecordUndoSnapshot();
                 redoStack.Clear();
+                SaveCanvas();
             }
         }
 
@@ -733,7 +804,7 @@ namespace AstraCosmeris_
         private void EraseAt(WpfPoint viewportPoint)
         {
             WpfPoint worldPoint = ViewportToWorld(viewportPoint);
-            double radius = Math.Max(4, SizeSlider.Value * 0.8) / Math.Max(0.001, ZoomTransform.ScaleX);
+            double radius = 12 / Math.Max(0.001, ZoomTransform.ScaleX);
             var hits = DrawCanvas.Strokes.Where(stroke => stroke.HitTest(worldPoint, radius)).ToList();
             if (hits.Count == 0) return;
 
@@ -784,7 +855,8 @@ namespace AstraCosmeris_
             redoStack.Push(DrawCanvas.Strokes.Clone());
             undoStack.RemoveAt(undoStack.Count - 1);
             RestoreStrokes(undoStack.Last());
-            CanvasStatusText.Text = "Undo";
+            SaveCanvas();
+            CanvasStatusText.Text = LanguageManager.TranslateLiteral("Undo");
         }
 
         private void BtnRedo_Click(object sender, RoutedEventArgs e)
@@ -799,7 +871,8 @@ namespace AstraCosmeris_
             StrokeCollection strokes = redoStack.Pop();
             RestoreStrokes(strokes);
             undoStack.Add(strokes.Clone());
-            CanvasStatusText.Text = "Redo";
+            SaveCanvas();
+            CanvasStatusText.Text = LanguageManager.TranslateLiteral("Redo");
         }
 
         private void Strokes_StrokesChanged(object? sender, StrokeCollectionChangedEventArgs e)
@@ -809,6 +882,7 @@ namespace AstraCosmeris_
             RebuildStrokePreviewLayer();
             RecordUndoSnapshot();
             redoStack.Clear();
+            SaveCanvas();
         }
 
         private void RecordUndoSnapshot()
@@ -867,26 +941,31 @@ namespace AstraCosmeris_
         private void ToggleSidebarFromShortcut()
         {
             parentDash?.ToggleSidebar();
-            CanvasStatusText.Text = "Sidebar toggled";
+            CanvasStatusText.Text = LanguageManager.TranslateLiteral("Sidebar toggled");
             Focus();
         }
 
         private void ToggleFullscreenFromShortcut()
         {
             parentDash?.ToggleFullScreen();
-            CanvasStatusText.Text = "Fullscreen toggled";
+            CanvasStatusText.Text = LanguageManager.TranslateLiteral("Fullscreen toggled");
             Focus();
         }
 
         private void MenuClear_Click(object sender, RoutedEventArgs e)
         {
             if (DrawCanvas.Strokes.Count == 0) return;
-            if (!AstraDialogWindow.Confirm("Xóa canvas?", "Xóa toàn bộ nét vẽ hiện tại? Sau khi đóng Astra thì không thể hoàn tác phần này.", "Xóa", "Giữ lại"))
+            if (!AstraDialogWindow.Confirm(
+                    LanguageManager.TranslateLiteral("Clear canvas?"),
+                    LanguageManager.TranslateLiteral("Clear every current stroke? This part cannot be undone after Astra closes."),
+                    LanguageManager.TranslateLiteral("Clear"),
+                    LanguageManager.TranslateLiteral("Keep")))
                 return;
 
             DrawCanvas.Strokes.Clear();
             RebuildStrokePreviewLayer();
-            CanvasStatusText.Text = "Canvas cleared";
+            SaveCanvas();
+            CanvasStatusText.Text = LanguageManager.TranslateLiteral("Canvas cleared");
         }
 
         private void MenuExport_Click(object sender, RoutedEventArgs e)
@@ -899,7 +978,9 @@ namespace AstraCosmeris_
             Rect bounds = DrawCanvas.Strokes.GetBounds();
             if (bounds.IsEmpty)
             {
-                AstraDialogWindow.ShowMessage("Canvas còn trống", "Chưa có nét vẽ nào để xuất PNG.");
+                AstraDialogWindow.ShowMessage(
+                    LanguageManager.TranslateLiteral("Canvas is empty"),
+                    LanguageManager.TranslateLiteral("There are no strokes to export as PNG."));
                 return;
             }
 
@@ -939,7 +1020,9 @@ namespace AstraCosmeris_
             {
                 using var fs = File.OpenWrite(dlg.FileName);
                 encoder.Save(fs);
-                AstraDialogWindow.ShowMessage("Đã xuất PNG", "Bức vẽ đã được lưu lại.");
+                AstraDialogWindow.ShowMessage(
+                    LanguageManager.TranslateLiteral("PNG exported"),
+                    LanguageManager.TranslateLiteral("The drawing was saved."));
             }
         }
 
@@ -956,7 +1039,7 @@ namespace AstraCosmeris_
             SizeSlider.Value = 9;
             OpacitySlider.Value = 0.82;
             ApplyTool("Marker");
-            CanvasStatusText.Text = "Moon Prism palette unlocked.";
+            CanvasStatusText.Text = LanguageManager.TranslateLiteral("Moon Prism palette unlocked.");
             secretToolSequence.Clear();
         }
     }

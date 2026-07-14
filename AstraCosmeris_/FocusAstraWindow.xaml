@@ -5,7 +5,7 @@
     <Window.ContextMenu>
         <ContextMenu>
             <MenuItem Header="✅ Mở Checklist" Click="MenuChecklist_Click"/>
-            <MenuItem Header="❌ Thoát Pomodoro" Click="MenuExit_Click"/>
+            <MenuItem Header="❌ Exit Pomodoro" Click="MenuExit_Click"/>
         </ContextMenu>
     </Window.ContextMenu>
     <Grid>

@@ -54,15 +54,31 @@ namespace AstraCosmeris_
             parentMain.CloseExclusiveWindow();
         }
 
+        private void BtnHelp_Click(object sender, RoutedEventArgs e)
+        {
+            GuidanceManager.ShowPageHelp(
+                "pomodoro-setup",
+                parentMain,
+                LanguageManager.T(
+                    "help.pomodoro_setup",
+                    "Choose a focus length and a break length, then start. Astra will open the working pose, tomato timer, and checklist together."));
+        }
+
         private void BtnStart_Click(object sender, RoutedEventArgs e)
         {
             string workText = workTime == -1 ? "1s" : $"{workTime}p";
 
-            if (AstraDialogWindow.Confirm("Bắt đầu Pomodoro?", $"Vào chế độ Pomodoro với {workText} làm việc và {breakTime}p nghỉ nhé?", "Bắt đầu", "Khoan"))
+            if (AstraDialogWindow.Confirm(
+                    LanguageManager.TranslateLiteral("Start Pomodoro?"),
+                    LanguageManager.Format("runtime.pomodoro.start.body", "Start Pomodoro with {0} of focus and a {1}-minute break?", workText, breakTime),
+                    LanguageManager.TranslateLiteral("Start"),
+                    LanguageManager.TranslateLiteral("Not yet")))
             {
+                GuidanceManager.OnPomodoroStarted(parentMain);
+
                 // KHÓA NÚT CHỐNG SPAM
                 BtnStart.IsEnabled = false;
-                BtnStart.Content = "⏳ ĐANG KHỞI ĐỘNG...";
+                BtnStart.Content = LanguageManager.TranslateLiteral("⏳ STARTING...");
 
                 // HIỆU ỨNG BIG BANG (RUNG LẮC 1 GIÂY)
                 DispatcherTimer shakeTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(40) };

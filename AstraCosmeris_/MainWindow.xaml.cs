@@ -61,6 +61,7 @@ namespace AstraCosmeris_
         private Random rand = new Random();
         private List<ReminderPopup> activePopups = new List<ReminderPopup>();
         private DispatcherTimer? spamTimer;
+        private readonly List<Window> minimalPomodoroHiddenWindows = new();
 
         private string[] currentFrames = Array.Empty<string>();
         private BitmapImage[] currentFrameImages = Array.Empty<BitmapImage>();
@@ -146,7 +147,26 @@ namespace AstraCosmeris_
                 "nếu thấy cô đơn thì mở chat đi. tớ đang rảnh... tình cờ thôi.",
                 "đừng kéo đêm dài quá. trăng đẹp thật, nhưng giấc ngủ của cậu cũng quan trọng.",
                 "tớ để ý chai nước của cậu yên lặng hơi lâu rồi đó.",
-                "nếu cậu định tự trách mình, tớ phản đối trước. sửa từng bước, hiểu chưa?"
+                "nếu cậu định tự trách mình, tớ phản đối trước. sửa từng bước, hiểu chưa?",
+                "đừng có làm mặt tiểu thư thắng cuộc sau khi né task thành công.",
+                "hôm nay cậu có năng lượng hổ con nhỏ mà dữ đó... dùng để mở task đi.",
+                "tớ chuẩn bị checklist kỹ thôi. không phải pháp sư twintail gì đâu, đừng nhìn tớ vậy.",
+                "sync rate với deadline đang thấp lắm đó. ace-pilot nóng tính cũng sẽ cằn nhằn thôi.",
+                "nếu tớ nhắc hơi nhiều thì là do cậu đáng lo. twintail denial-level thôi.",
+                "nàng kỵ sĩ chăm chỉ trong game còn nghỉ đúng giờ. cậu cũng nghỉ tay đi.",
+                "thư ký sao tím sẽ không tha cái lịch lộn xộn này đâu. tớ cũng vậy.",
+                "đừng bắt tớ dùng giọng twintail nghiêm khắc. mở task ra đi.",
+                "đã lưu file chưa? tớ hỏi trước khi có drama, không phải vì lo đâu.",
+                "banner may mắn nhất hôm nay là cậu hoàn thành một việc nhỏ. roll đi.",
+                "n-nè, tóc tớ hôm nay có lạ không? không phải tớ muốn cậu nhận ra đâu.",
+                "cậu thấy giọng tớ ổn hơn chưa? hỏi để kiểm tra thôi, đừng có hiểu lầm.",
+                "tớ đổi nơ trong tưởng tượng rồi đó. cậu không nhận ra cũng... không sao.",
+                "nếu cậu nhìn tớ một chút rồi làm việc tiếp thì tớ cũng không cấm.",
+                "đừng im lặng lâu quá. tớ không chờ cậu trả lời đâu, chỉ là màn hình hơi yên.",
+                "cậu có thấy tớ dễ thương hơn hôm qua không? thôi khỏi trả lời, tớ bận nhắc deadline.",
+                "tớ muốn cậu nghỉ vì cậu mệt, không phải vì tớ muốn được nghe lời đâu.",
+                "đừng làm tớ phải đứng đây lấp lánh vô ích. mở task ra đi.",
+                "nếu cậu cần tớ thì gọi. nếu không cần thì... tớ vẫn ở đây, tình cờ thôi."
             },
             ["Yandere"] = new[]
             {
@@ -254,43 +274,13 @@ namespace AstraCosmeris_
 
         private void PreloadDragImage()
         {
-            try
-            {
-                string dragImgPng = Path.Combine(AppContext.BaseDirectory, "assets", "dragging", "dragging.png");
-                string dragImgJpg = Path.Combine(AppContext.BaseDirectory, "assets", "dragging", "dragging.jpg");
-                string targetImg = File.Exists(dragImgPng) ? dragImgPng : (File.Exists(dragImgJpg) ? dragImgJpg : "");
-
-                if (!string.IsNullOrEmpty(targetImg))
-                {
-                    var bmp = new BitmapImage();
-                    bmp.BeginInit();
-                    bmp.UriSource = new Uri(targetImg, UriKind.Absolute);
-                    bmp.DecodePixelWidth = 350;
-                    bmp.CacheOption = BitmapCacheOption.OnLoad;
-                    bmp.EndInit();
-                    bmp.Freeze();
-                    _dragImageCache = bmp;
-                }
-            }
-            catch { }
+            _dragImageCache = AssetPathHelper.LoadBitmap("dragging/dragging.png", 350)
+                ?? AssetPathHelper.LoadBitmap("dragging/dragging.jpg", 350);
         }
 
         private void Window_Loaded(object sender, RoutedEventArgs e)
         {
             UpdateFrame();
-
-            bool isFirstRun = !DataManager.HasSavedDatabase;
-
-            if (isFirstRun || string.IsNullOrEmpty(DataManager.Data.ApiKey))
-            {
-                this.Visibility = Visibility.Hidden;
-
-                var onboard = new OnboardingWindow();
-                onboard.ShowDialog();
-
-                DataManager.LoadData();
-                this.Visibility = Visibility.Visible;
-            }
 
             var container = PetImage.Parent as FrameworkElement;
             if (container != null) container.RenderTransformOrigin = new System.Windows.Point(0.5, 0.1);
@@ -323,6 +313,7 @@ namespace AstraCosmeris_
         private void EnsureAstraTopmost(bool restoreIfHidden = false)
         {
             if (forceClose || isFocusMode) return;
+            if (System.Windows.Application.Current.Windows.OfType<CalendarJumpWindow>().Any(window => window.IsVisible)) return;
 
             if (restoreIfHidden && !IsVisible)
                 Show();
@@ -368,7 +359,9 @@ namespace AstraCosmeris_
                 DispatcherTimer delayTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
                 delayTimer.Tick += (s, e) => {
                     delayTimer.Stop();
-                    new AstraNotificationWindow("🎉 Chào buổi sáng!", $"Hôm nay chúng ta có:\n{eventNames} nhé!").Show();
+                    new AstraNotificationWindow(
+                        LanguageManager.T("runtime.morning.title", "🎉 Good morning!"),
+                        LanguageManager.Format("runtime.morning.body", "Today we have:\n{0}!", eventNames)).Show();
                 };
                 delayTimer.Start();
             }
@@ -381,7 +374,7 @@ namespace AstraCosmeris_
             {
                 if (isFocusMode || chatWindow != null || isBigChatOpen || isSmol) return;
                 string thought = PickRandomThought();
-                new SpeechBubble(thought, this, 4000).Show();
+                SpeechBubble.TryShowRandomThought(thought, this, 4000);
             };
             randomThoughtTimer.Start();
 
@@ -396,12 +389,9 @@ namespace AstraCosmeris_
 
         private string PickRandomThought()
         {
-            string key = DataManager.Data.SelectedPersona;
-            if (string.IsNullOrWhiteSpace(key) || key.Equals("Custom", StringComparison.OrdinalIgnoreCase))
-                key = "Kind, Friendly";
-
-            if (!randomThoughtsByPersona.TryGetValue(key, out string[]? thoughts) || thoughts.Length == 0)
-                thoughts = randomThoughtsByPersona["Kind, Friendly"];
+            string[] thoughts = RandomThoughtManager.GetThoughts(
+                DataManager.Data.SelectedPersona,
+                DataManager.Data.UiConfig.LanguageCode);
 
             return thoughts[rand.Next(thoughts.Length)];
         }
@@ -420,27 +410,39 @@ namespace AstraCosmeris_
             string today = DateTime.Now.ToString("yyyy-MM-dd");
             if (!DataManager.Data.Stats.ContainsKey(today)) DataManager.Data.Stats[today] = new DailyStat();
             DataManager.Data.Stats[today].ScreenTimeMinutes += (166.0 / 60000.0);
+            DataManager.Data.Stats[today].UpdatedAt = DateTime.Now;
         }
 
         private void SetupTrayIcon()
         {
+            if (trayIcon != null)
+            {
+                trayIcon.Visible = false;
+                trayIcon.ContextMenuStrip?.Dispose();
+                trayIcon.Dispose();
+            }
+
             trayIcon = new System.Windows.Forms.NotifyIcon();
-            string iconPath = Path.Combine(AppContext.BaseDirectory, "assets", "icon.ico");
+            string iconPath = AssetPathHelper.GetAssetPath("icon.ico");
             if (File.Exists(iconPath)) trayIcon.Icon = new System.Drawing.Icon(iconPath);
             trayIcon.Text = "AstraCosmeris";
             trayIcon.Visible = true;
 
             var contextMenu = new System.Windows.Forms.ContextMenuStrip();
-            contextMenu.Items.Add("🤏 Thu nhỏ (Smol Astra)", null, (s, e) => ToggleSmolMode());
-            contextMenu.Items.Add("👗 Tủ đồ (Wardrobe)", null, (s, e) => OpenExclusiveWindow(new WardrobeWindow(this)));
-            contextMenu.Items.Add("🗂️ Open Dashboard", null, (s, e) => OpenDashboard());
-            contextMenu.Items.Add("⚙️ Cài đặt (Settings)", null, (s, e) => {
-                if (isFocusMode) return; OpenExclusiveWindow(new SettingsWindow());
+            contextMenu.Items.Add(LanguageManager.TranslateLiteral("🤏 Smol Astra"), null, (s, e) => ToggleSmolMode());
+            if (DataManager.Data.UiConfig.EnableChangingAstraClothes)
+                contextMenu.Items.Add(LanguageManager.TranslateLiteral("👗 Wardrobe"), null, (s, e) => OpenWardrobeIfEnabled());
+            contextMenu.Items.Add(LanguageManager.TranslateLiteral("🗂️ Dashboard"), null, (s, e) => OpenDashboard());
+            contextMenu.Items.Add(LanguageManager.TranslateLiteral("🍅 Pomodoro Manager"), null, (s, e) => OpenPomodoroManager());
+            contextMenu.Items.Add(LanguageManager.TranslateLiteral("⚙️ Settings"), null, (s, e) => {
+                if (isFocusMode) return; OpenExclusiveWindow(CreateSettingsWindow());
             });
             contextMenu.Items.Add(new System.Windows.Forms.ToolStripSeparator());
-            contextMenu.Items.Add("Quit", null, (s, e) => this.Close());
+            contextMenu.Items.Add(LanguageManager.TranslateLiteral("❌ Exit"), null, (s, e) => this.Close());
             trayIcon.ContextMenuStrip = contextMenu;
         }
+
+        public void RefreshTrayLanguage() => SetupTrayIcon();
 
         public void ChangeState(PetState newState)
         {
@@ -539,22 +541,7 @@ namespace AstraCosmeris_
 
         private static BitmapImage? LoadFrozenBitmap(string path, int decodePixelWidth)
         {
-            try
-            {
-                var bmp = new BitmapImage();
-                bmp.BeginInit();
-                bmp.UriSource = new Uri(path, UriKind.Absolute);
-                bmp.DecodePixelWidth = Math.Max(1, decodePixelWidth);
-                bmp.CacheOption = BitmapCacheOption.OnLoad;
-                bmp.CreateOptions = BitmapCreateOptions.IgnoreImageCache;
-                bmp.EndInit();
-                bmp.Freeze();
-                return bmp;
-            }
-            catch
-            {
-                return null;
-            }
+            return AssetPathHelper.LoadBitmapFile(path, Math.Max(1, decodePixelWidth));
         }
 
         protected override void OnPreviewMouseRightButtonDown(MouseButtonEventArgs e)
@@ -589,27 +576,60 @@ namespace AstraCosmeris_
             astraContextMenuWindow = new AstraContextMenuWindow(this, CreateAstraContextMenuItems());
             astraContextMenuWindow.Closed += (_, _) => astraContextMenuWindow = null;
             astraContextMenuWindow.Show();
+            GuidanceManager.OnAstraContextMenuOpened(this);
         }
 
         private IReadOnlyList<AstraContextMenuItem> CreateAstraContextMenuItems()
         {
-            return new[]
+            var items = new List<AstraContextMenuItem>
             {
                 new AstraContextMenuItem { Header = "🤏 Smol Astra", Action = ToggleSmolMode },
-                new AstraContextMenuItem { Header = "👗 Wardrobe", Action = () => { if (!isFocusMode) OpenExclusiveWindow(new WardrobeWindow(this)); } },
                 new AstraContextMenuItem { Header = "💬 Big Chat", Action = OpenBigChatFromMenu },
                 new AstraContextMenuItem { Header = "🗂️ Dashboard", Action = OpenDashboard },
-                new AstraContextMenuItem { Header = "🍅 Pomodoro", Action = () => { if (!isFocusMode) OpenExclusiveWindow(new PomodoroSetupWindow(this)); } },
-                new AstraContextMenuItem { Header = "⚙️ Settings", Action = () => { if (!isFocusMode) OpenExclusiveWindow(new SettingsWindow()); } },
+                new AstraContextMenuItem { Header = "🍅 Pomodoro Manager", Action = OpenPomodoroManager },
+                new AstraContextMenuItem { Header = "⚙️ Settings", Action = () => { if (!isFocusMode) OpenExclusiveWindow(CreateSettingsWindow()); } },
                 new AstraContextMenuItem { Header = "❌ Exit", Action = Close }
             };
+
+            if (DataManager.Data.UiConfig.EnableChangingAstraClothes)
+                items.Insert(1, new AstraContextMenuItem { Header = "👗 Wardrobe", Action = OpenWardrobeIfEnabled });
+
+            return items;
+        }
+
+        private void OpenWardrobeIfEnabled()
+        {
+            if (isFocusMode || !DataManager.Data.UiConfig.EnableChangingAstraClothes)
+                return;
+
+            OpenExclusiveWindow(CreateWardrobeWindow());
+        }
+
+        private Window CreateWardrobeWindow()
+        {
+            return DataManager.NormalizeUiDesign(DataManager.Data.UiConfig.WardrobeDesign) == "Classic"
+                ? new LegacyWardrobeWindow(this)
+                : new WardrobeWindow(this);
+        }
+
+        private Window CreateSettingsWindow()
+        {
+            return DataManager.NormalizeUiDesign(DataManager.Data.UiConfig.SettingsDesign) == "Classic"
+                ? new LegacySettingsWindow()
+                : new SettingsWindow();
+        }
+
+        public void OpenSettingsWindow()
+        {
+            if (!isFocusMode)
+                OpenExclusiveWindow(CreateSettingsWindow());
         }
 
         private void KeepInScreenBounds()
         {
             if (_isDragging || isSmol) return;
 
-            var wa = SystemParameters.WorkArea;
+            Rect wa = MonitorWorkAreaHelper.GetWorkArea(this);
             bool isOutOfBound = false;
             double newLeft = this.Left;
             double newTop = this.Top;
@@ -637,7 +657,7 @@ namespace AstraCosmeris_
 
                 Win32Point pt = new Win32Point();
                 GetCursorPos(ref pt);
-                _mouseDownMousePos = new System.Windows.Point(pt.X, pt.Y);
+                _mouseDownMousePos = MonitorWorkAreaHelper.ScreenPixelsToWpf(this, pt.X, pt.Y);
                 _mouseDownWindowPos = new System.Windows.Point(this.Left, this.Top);
 
                 _throwVelX = 0; _throwVelY = 0;
@@ -654,7 +674,7 @@ namespace AstraCosmeris_
 
             Win32Point pt = new Win32Point();
             GetCursorPos(ref pt);
-            System.Windows.Point currentMousePos = new System.Windows.Point(pt.X, pt.Y);
+            System.Windows.Point currentMousePos = MonitorWorkAreaHelper.ScreenPixelsToWpf(this, pt.X, pt.Y);
 
             double distance = Math.Sqrt(Math.Pow(currentMousePos.X - _mouseDownMousePos.X, 2) + Math.Pow(currentMousePos.Y - _mouseDownMousePos.Y, 2));
             double timeHeld = (DateTime.Now - _mouseDownTime).TotalMilliseconds;
@@ -768,7 +788,7 @@ namespace AstraCosmeris_
                     DragRotation.Angle = currentRotation;
                 }
 
-                var wa = SystemParameters.WorkArea;
+                Rect wa = MonitorWorkAreaHelper.GetWorkArea(this);
                 bool hit = false;
 
                 if (this.Top < wa.Top) { this.Top = wa.Top; velY *= bounce; hit = true; }
@@ -780,8 +800,14 @@ namespace AstraCosmeris_
 
                 if (hit && (Math.Abs(velX) + Math.Abs(velY) > 5) && rand.Next(10) < 3)
                 {
-                    string[] cries = { "Á!", "Ui da!", "Đau tớ!", "Cứu!" };
-                    new SpeechBubble(cries[rand.Next(cries.Length)], this, 1000).Show();
+                    string[] cries =
+                    {
+                        LanguageManager.T("runtime.smol.hit.ow", "Ow!"),
+                        LanguageManager.T("runtime.smol.hit.ouch", "Ouch!"),
+                        LanguageManager.T("runtime.smol.hit.hurts", "That hurt!"),
+                        LanguageManager.T("runtime.smol.hit.help", "Help!")
+                    };
+                    SpeechBubble.ShowAttached(cries[rand.Next(cries.Length)], this, 1000);
                 }
             }
 
@@ -817,7 +843,7 @@ namespace AstraCosmeris_
         {
             if (isFocusMode) return;
 
-            var wa = SystemParameters.WorkArea;
+            Rect wa = MonitorWorkAreaHelper.GetWorkArea(this);
             newWin.WindowStartupLocation = WindowStartupLocation.Manual;
 
             if (currentExclusiveWindow == newWin && newWin.IsVisible)
@@ -966,7 +992,7 @@ namespace AstraCosmeris_
 
                 dashboardWindow.Close();
             }
-            else if (window is SettingsWindow || window is PomodoroSetupWindow || window is ChatHistoryWindow || window is WardrobeWindow)
+            else if (window is SettingsWindow || window is LegacySettingsWindow || window is PomodoroSetupWindow || window is ChatHistoryWindow || window is WardrobeWindow || window is LegacyWardrobeWindow)
                 window.Close();
             else
                 window.Hide();
@@ -1050,8 +1076,7 @@ namespace AstraCosmeris_
                     PetImage.Width = targetSize * 0.75;
                     PetImage.Height = targetSize * 0.75;
 
-                    string path = Path.Combine(AppContext.BaseDirectory, "assets", "rolling", "rolling.png");
-                    var rollingImage = File.Exists(path) ? LoadFrozenBitmap(path, (int)Math.Ceiling(targetSize)) : null;
+                    var rollingImage = AssetPathHelper.LoadBitmap("rolling/rolling.png", (int)Math.Ceiling(targetSize));
                     if (rollingImage != null) PetImage.Source = rollingImage;
 
                     ApplySmolPhysicsProfile();
@@ -1172,12 +1197,68 @@ namespace AstraCosmeris_
         }
 
         public void OpenDashboard() { if (isFocusMode) return; DataManager.TrackDashboardOpen(); if (dashboard == null || !dashboard.IsLoaded) { dashboard = new DashboardWindow(); } OpenExclusiveWindow(dashboard); }
+        public void OpenPomodoroManager()
+        {
+            if (isFocusMode) return;
+            PomodoroManagerWindow? existing = System.Windows.Application.Current.Windows.OfType<PomodoroManagerWindow>().FirstOrDefault();
+            if (existing != null)
+            {
+                existing.Show();
+                existing.Activate();
+                return;
+            }
+
+            OpenExclusiveWindow(new PomodoroManagerWindow(this));
+        }
+
+        public void EnterMinimalPomodoroMode(PomodoroManagerWindow manager)
+        {
+            isFocusMode = true;
+            randomThoughtTimer?.Stop();
+            taskRadarTimer?.Stop();
+            animTimer?.Stop();
+            topmostTimer?.Stop();
+            physicsTimer?.Stop();
+            spamTimer?.Stop();
+            StopReminderStorm();
+
+            minimalPomodoroHiddenWindows.Clear();
+            foreach (Window window in System.Windows.Application.Current.Windows.Cast<Window>().ToList())
+            {
+                if (window == this || window == manager || !window.IsVisible) continue;
+                minimalPomodoroHiddenWindows.Add(window);
+                window.Hide();
+            }
+
+            Hide();
+            MemoryOptimizer.TrimNow();
+        }
+
+        public void ExitMinimalPomodoroMode(PomodoroManagerWindow manager)
+        {
+            isFocusMode = false;
+            randomThoughtTimer?.Start();
+            taskRadarTimer?.Start();
+            animTimer?.Start();
+            topmostTimer?.Start();
+            physicsTimer?.Start();
+
+            Show();
+            Topmost = true;
+            foreach (Window window in minimalPomodoroHiddenWindows.ToList())
+            {
+                if (window.IsLoaded && window != manager)
+                    window.Show();
+            }
+            minimalPomodoroHiddenWindows.Clear();
+        }
+
         public void CloseAllChats() { chatWindow?.Close(); chatWindow = null; bigChatWindow?.Close(); bigChatWindow = null; isBigChatOpen = false; }
         private void MenuSmol_Click(object sender, RoutedEventArgs e) => ToggleSmolMode();
 
         private void MenuWardrobe_Click(object sender, RoutedEventArgs e)
         {
-            if (!isFocusMode) OpenExclusiveWindow(new WardrobeWindow(this));
+            OpenWardrobeIfEnabled();
         }
 
         private void MenuBigChat_Click(object sender, RoutedEventArgs e)
@@ -1185,18 +1266,38 @@ namespace AstraCosmeris_
             OpenBigChatFromMenu();
         }
         private void MenuDashboard_Click(object sender, RoutedEventArgs e) => OpenDashboard();
-        private void MenuPomodoro_Click(object sender, RoutedEventArgs e) { if (!isFocusMode) OpenExclusiveWindow(new PomodoroSetupWindow(this)); }
-        private void MenuSettings_Click(object sender, RoutedEventArgs e) { if (!isFocusMode) OpenExclusiveWindow(new SettingsWindow()); }
+        private void MenuPomodoro_Click(object sender, RoutedEventArgs e) => OpenPomodoroManager();
+        private void MenuSettings_Click(object sender, RoutedEventArgs e) => OpenSettingsWindow();
         private void MenuExit_Click(object sender, RoutedEventArgs e) => Close();
 
         private void OpenBigChatFromMenu()
         {
             if (isFocusMode || isBigChatOpen) return;
 
-            isBigChatOpen = true;
-            bigChatWindow = new ChatHistoryWindow(this);
-            bigChatWindow.Closed += (s, args) => { isBigChatOpen = false; bigChatWindow = null; ChangeState(PetState.Idle); };
-            OpenExclusiveWindow(bigChatWindow);
+            try
+            {
+                chatWindow?.Close();
+                chatWindow = null;
+
+                ChatHistoryWindow window = new ChatHistoryWindow(this);
+                bigChatWindow = window;
+                isBigChatOpen = true;
+                window.Closed += (s, args) => { isBigChatOpen = false; bigChatWindow = null; ChangeState(PetState.Idle); };
+                OpenExclusiveWindow(window);
+            }
+            catch (Exception ex)
+            {
+                App.LogException(ex);
+                isBigChatOpen = false;
+                bigChatWindow = null;
+                currentExclusiveWindow = null;
+                ChangeState(PetState.Idle);
+                try
+                {
+                    new AstraNotificationWindow("Big Chat chưa mở được", "Tớ đã ghi lỗi vào crash.log và tự gỡ trạng thái bị kẹt. Cậu thử mở lại giúp tớ nhé.").Show();
+                }
+                catch { }
+            }
         }
 
         private void TaskRadarTimer_Tick(object? sender, EventArgs e)
@@ -1227,14 +1328,14 @@ namespace AstraCosmeris_
         {
             bool isHandled = false;
 
-            StartReminderStorm($"⚠️ {task}\nĐÃ BẢO LÀ LÀM NGAY ĐI CƠ MÀ!!!");
+            StartReminderStorm(LanguageManager.Format("runtime.reminder.storm", "⚠️ {0}\nI SAID DO IT NOW!!!", task));
 
             var notif = new AstraNotificationWindow(
-                title: "⏰ Tới giờ làm việc!",
-                message: $"Nhiệm vụ: {task}\nBấm vào đây để tắt báo động!",
-                btn1Text: "✅ Làm ngay",
+                title: LanguageManager.T("runtime.reminder.title", "⏰ Time to work!"),
+                message: LanguageManager.Format("runtime.reminder.body", "Task: {0}\nClick here to stop the alarm!", task),
+                btn1Text: LanguageManager.T("runtime.reminder.now", "✅ Do it now"),
                 action1: () => { isHandled = true; StopReminderStorm(); },
-                btn2Text: "⏳ Lùi 5 phút",
+                btn2Text: LanguageManager.T("runtime.reminder.snooze", "⏳ Snooze 5 minutes"),
                 action2: () => {
                     isHandled = true; StopReminderStorm();
                     DateTime newTime = DateTime.Now.AddMinutes(5);

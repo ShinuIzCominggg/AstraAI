@@ -149,14 +149,14 @@ namespace AstraCosmeris_
 
         private double GetCenteredScreenLeft()
         {
-            var wa = SystemParameters.WorkArea;
+            Rect wa = MonitorWorkAreaHelper.GetWorkArea(parentPet);
             double width = ActualWidth > 0 ? ActualWidth : Width;
             return wa.Left + (wa.Width - width) / 2;
         }
 
         private double GetCenteredScreenTop()
         {
-            var wa = SystemParameters.WorkArea;
+            Rect wa = MonitorWorkAreaHelper.GetWorkArea(parentPet);
             double height = ActualHeight > 0 ? ActualHeight : 120;
             return wa.Top + (wa.Height - height) / 2;
         }
@@ -165,25 +165,28 @@ namespace AstraCosmeris_
         {
             _systemCommands = new List<PaletteItem>
             {
-                new PaletteItem { Icon = "🔒", Title = "/lock", Description = "Khóa màn hình ngay lập tức", ActionCommand = "sys_lock", IsDangerous = true },
-                new PaletteItem { Icon = "🌙", Title = "/sleep", Description = "Đưa máy vào chế độ ngủ (cần xác nhận)", ActionCommand = "sys_sleep", IsDangerous = true },
-                new PaletteItem { Icon = "🔇", Title = "/mute", Description = "Tắt/Bật âm thanh hệ thống", ActionCommand = "sys_mute" },
-                new PaletteItem { Icon = "🛑", Title = "/shutdown", Description = "Tắt máy tính (cần xác nhận)", ActionCommand = "sys_shutdown", IsDangerous = true },
-                new PaletteItem { Icon = "🔄", Title = "/reboot", Description = "Khởi động lại máy tính (cần xác nhận)", ActionCommand = "sys_reboot", IsDangerous = true },
-                new PaletteItem { Icon = "⏱️", Title = "/timer", Description = "Hẹn giờ Pomodoro nhanh (VD: /timer 15)", ActionCommand = "sys_timer" },
-                new PaletteItem { Icon = "🔍", Title = "/find", Description = "Tìm kiếm file nhanh trong máy", ActionCommand = "sys_find" },
-                new PaletteItem { Icon = "🌐", Title = "/edge", Description = "Mở Microsoft Edge", ActionCommand = "edge" },
-                new PaletteItem { Icon = "📄", Title = "/word", Description = "Mở Microsoft Word", ActionCommand = "word" },
-                new PaletteItem { Icon = "🗓️", Title = "/calendar", Description = "Mở Lịch trình", ActionCommand = "calendar" },
-                new PaletteItem { Icon = "⚙️", Title = "/settings", Description = "Mở Cài đặt", ActionCommand = "settings" },
-                new PaletteItem { Icon = "💬", Title = "/bigchat", Description = "Mở Chat Lịch sử", ActionCommand = "bigchat" },
-                new PaletteItem { Icon = "🎮", Title = "/gamemode creative", Description = "Chế độ sáng tạo (cần xác nhận)", ActionCommand = "sys_creative", IsDangerous = true }, // EASTER EGG!
-                new PaletteItem { Icon = "👋", Title = "/exit", Description = "Đóng Astra", ActionCommand = "exit" },
-                new PaletteItem { Icon = "✂️", Title = "/snip", Description = "Mở công cụ cắt/chụp màn hình", ActionCommand = "sys_snip" },
-                new PaletteItem { Icon = "🧹", Title = "/cleartemp", Description = "Dọn Temp an toàn (cần xác nhận)", ActionCommand = "sys_cleartemp", IsDangerous = true },
-                new PaletteItem { Icon = "💀", Title = "/kill [tên app]", Description = "Tắt ép phần mềm bị treo (cần xác nhận)", ActionCommand = "sys_kill", IsDangerous = true },
+                new PaletteItem { Icon = "🔒", Title = "/lock", Description = Ui("Lock the screen immediately", "Khóa màn hình ngay lập tức"), ActionCommand = "sys_lock", IsDangerous = true },
+                new PaletteItem { Icon = "🌙", Title = "/sleep", Description = Ui("Put the computer to sleep (confirmation required)", "Đưa máy vào chế độ ngủ (cần xác nhận)"), ActionCommand = "sys_sleep", IsDangerous = true },
+                new PaletteItem { Icon = "🔇", Title = "/mute", Description = Ui("Toggle system audio", "Tắt/Bật âm thanh hệ thống"), ActionCommand = "sys_mute" },
+                new PaletteItem { Icon = "🛑", Title = "/shutdown", Description = Ui("Shut down the computer (confirmation required)", "Tắt máy tính (cần xác nhận)"), ActionCommand = "sys_shutdown", IsDangerous = true },
+                new PaletteItem { Icon = "🔄", Title = "/reboot", Description = Ui("Restart the computer (confirmation required)", "Khởi động lại máy tính (cần xác nhận)"), ActionCommand = "sys_reboot", IsDangerous = true },
+                new PaletteItem { Icon = "⏱️", Title = "/timer", Description = Ui("Start a quick Pomodoro timer (example: /timer 15)", "Hẹn giờ Pomodoro nhanh (VD: /timer 15)"), ActionCommand = "sys_timer" },
+                new PaletteItem { Icon = "🔍", Title = "/find", Description = Ui("Find a file on this computer", "Tìm kiếm file nhanh trong máy"), ActionCommand = "sys_find" },
+                new PaletteItem { Icon = "🌐", Title = "/edge", Description = Ui("Open Microsoft Edge", "Mở Microsoft Edge"), ActionCommand = "edge" },
+                new PaletteItem { Icon = "📄", Title = "/word", Description = Ui("Open Microsoft Word", "Mở Microsoft Word"), ActionCommand = "word" },
+                new PaletteItem { Icon = "🗓️", Title = "/calendar", Description = Ui("Open Calendar", "Mở Lịch trình"), ActionCommand = "calendar" },
+                new PaletteItem { Icon = "⚙️", Title = "/settings", Description = Ui("Open Settings", "Mở Cài đặt"), ActionCommand = "settings" },
+                new PaletteItem { Icon = "💬", Title = "/bigchat", Description = Ui("Open Big Chat", "Mở Chat Lịch sử"), ActionCommand = "bigchat" },
+                new PaletteItem { Icon = "🎮", Title = "/gamemode creative", Description = Ui("Creative mode (confirmation required)", "Chế độ sáng tạo (cần xác nhận)"), ActionCommand = "sys_creative", IsDangerous = true },
+                new PaletteItem { Icon = "👋", Title = "/exit", Description = Ui("Close Astra", "Đóng Astra"), ActionCommand = "exit" },
+                new PaletteItem { Icon = "✂️", Title = "/snip", Description = Ui("Open the snipping tool", "Mở công cụ cắt/chụp màn hình"), ActionCommand = "sys_snip" },
+                new PaletteItem { Icon = "🧹", Title = "/cleartemp", Description = Ui("Safely clean temporary files (confirmation required)", "Dọn Temp an toàn (cần xác nhận)"), ActionCommand = "sys_cleartemp", IsDangerous = true },
+                new PaletteItem { Icon = "💀", Title = Ui("/kill [app name]", "/kill [tên app]"), Description = Ui("Force-close a frozen app (confirmation required)", "Tắt ép phần mềm bị treo (cần xác nhận)"), ActionCommand = "sys_kill", IsDangerous = true },
             };
         }
+
+        private static string Ui(string english, string vietnamese) =>
+            DataManager.Data.UiConfig.LanguageCode.Equals("vi", StringComparison.OrdinalIgnoreCase) ? vietnamese : english;
 
         private async void InputBox_TextChanged(object sender, TextChangedEventArgs e)
         {
@@ -202,7 +205,7 @@ namespace AstraCosmeris_
                 try
                 {
                     var result = new DataTable().Compute(text, null);
-                    ShowQuickList(new List<PaletteItem> { new PaletteItem { Icon = "🧮", Title = result.ToString() ?? "", Description = "Kết quả phép tính (Enter để chép)", ActionCommand = "copy_clipboard", MetaData = result.ToString() ?? "" } });
+                    ShowQuickList(new List<PaletteItem> { new PaletteItem { Icon = "🧮", Title = result.ToString() ?? "", Description = Ui("Calculation result (press Enter to copy)", "Kết quả phép tính (Enter để chép)"), ActionCommand = "copy_clipboard", MetaData = result.ToString() ?? "" } });
                     return;
                 }
                 catch { }
@@ -213,7 +216,7 @@ namespace AstraCosmeris_
             {
                 if (text.Equals("/bankai", StringComparison.OrdinalIgnoreCase))
                 {
-                    ShowQuickList(new List<PaletteItem> { new PaletteItem { Icon = "✦", Title = "Bankai", Description = "Một hiệu ứng nhỏ, không đụng tới hệ thống.", ActionCommand = "egg_bankai" } });
+                    ShowQuickList(new List<PaletteItem> { new PaletteItem { Icon = "✦", Title = "Bankai", Description = Ui("A harmless visual effect that does not touch the system.", "Một hiệu ứng nhỏ, không đụng tới hệ thống."), ActionCommand = "egg_bankai" } });
                     return;
                 }
 
@@ -227,7 +230,7 @@ namespace AstraCosmeris_
                 if (text.StartsWith("/timer "))
                 {
                     string mins = text.Substring(7).Trim();
-                    ShowQuickList(new List<PaletteItem> { new PaletteItem { Icon = "⏱️", Title = $"Bật đồng hồ {mins} phút", Description = "Enter để đếm ngược ngay", ActionCommand = "start_timer", MetaData = mins } });
+                    ShowQuickList(new List<PaletteItem> { new PaletteItem { Icon = "⏱️", Title = Ui($"Start a {mins}-minute timer", $"Bật đồng hồ {mins} phút"), Description = Ui("Press Enter to start the countdown", "Enter để đếm ngược ngay"), ActionCommand = "start_timer", MetaData = mins } });
                     return;
                 }
 
@@ -235,7 +238,7 @@ namespace AstraCosmeris_
                 if (text.StartsWith("/kill "))
                 {
                     string appName = text.Substring(6).Trim();
-                    ShowQuickList(new List<PaletteItem> { new PaletteItem { Icon = "💀", Title = $"Tắt ép '{appName}'", Description = "Buộc đóng ứng dụng này sau khi xác nhận", ActionCommand = "sys_kill", MetaData = appName, IsDangerous = true } });
+                    ShowQuickList(new List<PaletteItem> { new PaletteItem { Icon = "💀", Title = Ui($"Force-close '{appName}'", $"Tắt ép '{appName}'"), Description = Ui("Force-close this app after confirmation", "Buộc đóng ứng dụng này sau khi xác nhận"), ActionCommand = "sys_kill", MetaData = appName, IsDangerous = true } });
                     return;
                 }
 
@@ -246,27 +249,27 @@ namespace AstraCosmeris_
             else if (text.StartsWith("!note "))
             {
                 string noteText = text.Substring(6).Trim();
-                ShowQuickList(new List<PaletteItem> { new PaletteItem { Icon = "📝", Title = "Dán giấy ghi chú ra màn hình", Description = noteText, ActionCommand = "quick_floating_note", MetaData = noteText } });
+                ShowQuickList(new List<PaletteItem> { new PaletteItem { Icon = "📝", Title = Ui("Pin a floating note to the desktop", "Dán giấy ghi chú ra màn hình"), Description = noteText, ActionCommand = "quick_floating_note", MetaData = noteText } });
             }
             // 3. QUICK ADD (+, @)
             else if (text.StartsWith("+") || text.StartsWith("@"))
             {
                 ShowQuickList(new List<PaletteItem>
                 {
-                    new PaletteItem { Icon = "✅", Title = "+task [nội dung]", Description = "Thêm nhanh công việc", ActionCommand = "quick_task" },
-                    new PaletteItem { Icon = "🎉", Title = "+event [tên sự kiện]", Description = "Tạo nhanh sự kiện", ActionCommand = "quick_event" }
+                    new PaletteItem { Icon = "✅", Title = Ui("+task [details]", "+task [nội dung]"), Description = Ui("Quickly add a task", "Thêm nhanh công việc"), ActionCommand = "quick_task" },
+                    new PaletteItem { Icon = "🎉", Title = Ui("+event [event name]", "+event [tên sự kiện]"), Description = Ui("Quickly create an event", "Tạo nhanh sự kiện"), ActionCommand = "quick_event" }
                 });
             }
             // 4. WEB SEARCH HOẶC MỞ URL (?, >)
             else if (text.StartsWith("?"))
             {
                 string query = text.Substring(1).Trim();
-                ShowQuickList(new List<PaletteItem> { new PaletteItem { Icon = "🌍", Title = $"Tìm Google: {query}", Description = "Mở trình duyệt tìm kiếm", ActionCommand = "web_search", MetaData = query } });
+                ShowQuickList(new List<PaletteItem> { new PaletteItem { Icon = "🌍", Title = Ui($"Search Google: {query}", $"Tìm Google: {query}"), Description = Ui("Open the search in your browser", "Mở trình duyệt tìm kiếm"), ActionCommand = "web_search", MetaData = query } });
             }
             else if (text.StartsWith(">"))
             {
                 string url = text.Substring(1).Trim();
-                ShowQuickList(new List<PaletteItem> { new PaletteItem { Icon = "🔗", Title = $"Truy cập: {url}", Description = "Mở đường dẫn này", ActionCommand = "open_url", MetaData = url } });
+                ShowQuickList(new List<PaletteItem> { new PaletteItem { Icon = "🔗", Title = Ui($"Open: {url}", $"Truy cập: {url}"), Description = Ui("Open this address", "Mở đường dẫn này"), ActionCommand = "open_url", MetaData = url } });
             }
             else
             {
@@ -341,7 +344,7 @@ namespace AstraCosmeris_
         {
             if (!TryNormalizeSearchQuery(query, out string safeQuery))
             {
-                ShowQuickList(new List<PaletteItem> { new PaletteItem { Icon = "🔍", Title = "Nhập ít nhất 3 ký tự", Description = "Không dùng ký tự wildcard như * hoặc ?" } });
+                ShowQuickList(new List<PaletteItem> { new PaletteItem { Icon = "🔍", Title = Ui("Enter at least 3 characters", "Nhập ít nhất 3 ký tự"), Description = Ui("Do not use wildcard characters such as * or ?", "Không dùng ký tự wildcard như * hoặc ?") } });
                 return;
             }
 
@@ -377,7 +380,7 @@ namespace AstraCosmeris_
                 });
 
                 if (results.Any()) ShowQuickList(results);
-                else ShowQuickList(new List<PaletteItem> { new PaletteItem { Icon = "❌", Title = "Không tìm thấy", Description = "Không có file nào khớp trên Desktop/Doc/Downloads" } });
+                else ShowQuickList(new List<PaletteItem> { new PaletteItem { Icon = "❌", Title = Ui("No results", "Không tìm thấy"), Description = Ui("No matching files were found in Desktop, Documents, or Downloads.", "Không có file nào khớp trên Desktop/Doc/Downloads") } });
             }
             catch { }
         }
@@ -599,7 +602,7 @@ namespace AstraCosmeris_
                     if (DataManager.Data.Tasks.TryGetValue(todayKey, out string? existingTasks)) DataManager.Data.Tasks[todayKey] = existingTasks + Environment.NewLine + content;
                     else DataManager.Data.Tasks[todayKey] = content;
                     DataManager.SaveData();
-                    ShowActionBubble($"✅ Thêm nhanh Task thành công!");
+                    ShowActionBubble(Ui("✅ Task added!", "✅ Thêm nhanh Task thành công!"));
                 }
                 this.Close(); return;
             }
@@ -609,9 +612,9 @@ namespace AstraCosmeris_
                 string title = rawText.Substring(rawText.IndexOf("event") + 5).Trim();
                 if (!string.IsNullOrEmpty(title))
                 {
-                    DataManager.Data.Events.Add(new AstraEvent { Title = title, Date = DateTime.Now, Type = "Khác", Location = "", Repeat = "Không lặp" });
+                    DataManager.Data.Events.Add(new AstraEvent { Title = title, Date = DateTime.Now, Type = Ui("Other", "Khác"), Location = "", Repeat = Ui("No repeat", "Không lặp") });
                     DataManager.SaveData();
-                    ShowActionBubble($"🎉 Đã lên lịch: {title}");
+                    ShowActionBubble(Ui($"🎉 Event scheduled: {title}", $"🎉 Đã lên lịch: {title}"));
                 }
                 this.Close(); return;
             }
@@ -649,6 +652,10 @@ namespace AstraCosmeris_
                     InsertSuggestionPrefix(selectedItem);
                     return true;
                 }
+
+                HideSuggestions();
+                ExecuteCurrentInput();
+                return true;
             }
             else if (cmd == "sys_find" || cmd == "sys_timer")
             {
@@ -673,39 +680,39 @@ namespace AstraCosmeris_
             switch (action)
             {
                 case "sys_lock":
-                    if (ConfirmAction("Khóa màn hình?", "Astra sẽ khóa màn hình Windows ngay bây giờ."))
+                    if (ConfirmAction(Ui("Lock the screen?", "Khóa màn hình?"), Ui("Astra will lock Windows now.", "Astra sẽ khóa màn hình Windows ngay bây giờ.")))
                         LockWorkStation();
                     break;
 
                 case "sys_sleep":
-                    if (ConfirmAction("Đưa máy vào Sleep?", "Các tác vụ đang chạy có thể bị tạm dừng."))
+                    if (ConfirmAction(Ui("Put the computer to sleep?", "Đưa máy vào Sleep?"), Ui("Running work may be paused.", "Các tác vụ đang chạy có thể bị tạm dừng.")))
                         SetSuspendState(false, true, true);
                     break;
 
                 case "sys_mute":
                     keybd_event(VK_VOLUME_MUTE, 0, 0, 0);
-                    ShowActionBubble("🔇 Đã chỉnh âm thanh!");
+                    ShowActionBubble(Ui("🔇 System audio toggled!", "🔇 Đã chỉnh âm thanh!"));
                     break;
 
                 case "sys_shutdown":
-                    if (ConfirmAction("Tắt máy tính?", "Windows sẽ tắt ngay sau khi cậu xác nhận."))
+                    if (ConfirmAction(Ui("Shut down the computer?", "Tắt máy tính?"), Ui("Windows will shut down immediately after you confirm.", "Windows sẽ tắt ngay sau khi cậu xác nhận.")))
                         StartSystemProcess("shutdown", "/s", "/t", "0");
                     break;
 
                 case "sys_reboot":
-                    if (ConfirmAction("Khởi động lại máy?", "Windows sẽ reboot ngay sau khi cậu xác nhận."))
+                    if (ConfirmAction(Ui("Restart the computer?", "Khởi động lại máy?"), Ui("Windows will restart immediately after you confirm.", "Windows sẽ reboot ngay sau khi cậu xác nhận.")))
                         StartSystemProcess("shutdown", "/r", "/t", "0");
                     break;
 
                 case "sys_creative":
-                    if (!ConfirmAction("Bật chế độ sáng tạo?", "Astra sẽ tăng âm lượng và phát hiệu ứng âm thanh."))
+                    if (!ConfirmAction(Ui("Enable creative mode?", "Bật chế độ sáng tạo?"), Ui("Astra will increase the volume and play a sound effect.", "Astra sẽ tăng âm lượng và phát hiệu ứng âm thanh.")))
                         break;
 
                     for (int i = 0; i < 50; i++) keybd_event(VK_VOLUME_UP, 0, 0, 0);
 
                     Task.Run(() => {
                         System.Windows.Application.Current.Dispatcher.Invoke(() => {
-                            string audioPath = Path.Combine(AppContext.BaseDirectory, "assets", "creative.mp3");
+                            string audioPath = AssetPathHelper.GetAssetPath("creative.mp3");
                             if (!File.Exists(audioPath)) return;
 
                             var player = new System.Windows.Media.MediaPlayer();
@@ -714,7 +721,7 @@ namespace AstraCosmeris_
                             player.Play();
                         });
                     });
-                    ShowActionBubble("👼 CHẾ ĐỘ SÁNG TẠO: BẬT!");
+                    ShowActionBubble(Ui("👼 CREATIVE MODE: ON!", "👼 CHẾ ĐỘ SÁNG TẠO: BẬT!"));
                     break;
 
                 case "start_timer":
@@ -724,7 +731,7 @@ namespace AstraCosmeris_
                     }
                     else
                     {
-                        ShowActionBubble("⏱️ Timer chỉ nhận từ 1 đến 240 phút.");
+                        ShowActionBubble(Ui("⏱️ Timer accepts 1 to 240 minutes.", "⏱️ Timer chỉ nhận từ 1 đến 240 phút."));
                     }
                     break;
 
@@ -734,7 +741,7 @@ namespace AstraCosmeris_
 
                 case "copy_clipboard":
                     System.Windows.Clipboard.SetText(metaData);
-                    ShowActionBubble("📋 Đã copy kết quả!");
+                    ShowActionBubble(Ui("📋 Result copied!", "📋 Đã copy kết quả!"));
                     break;
 
                 case "web_search":
@@ -758,7 +765,7 @@ namespace AstraCosmeris_
                     break;
 
                 case "settings":
-                    parentPet.OpenExclusiveWindow(new SettingsWindow());
+                    parentPet.OpenSettingsWindow();
                     break;
 
                 case "bigchat":
@@ -777,28 +784,28 @@ namespace AstraCosmeris_
 
                 case "sys_snip":
                     TryStartShell("ms-screenclip:");
-                    ShowActionBubble("📸 Chụp ảnh nào!");
+                    ShowActionBubble(Ui("📸 Snipping tool opened!", "📸 Chụp ảnh nào!"));
                     break;
 
                 case "sys_cleartemp":
-                    if (!ConfirmAction("Dọn thư mục Temp?", "Astra sẽ xóa các file tạm có thể xóa được trong thư mục Temp của Windows."))
+                    if (!ConfirmAction(Ui("Clean the Temp folder?", "Dọn thư mục Temp?"), Ui("Astra will delete temporary files that can safely be removed from the Windows Temp folder.", "Astra sẽ xóa các file tạm có thể xóa được trong thư mục Temp của Windows.")))
                         break;
 
                     int deletedCount = ClearTempFiles();
-                    ShowActionBubble($"🧹 Đã dọn {deletedCount} mục tạm.");
+                    ShowActionBubble(Ui($"🧹 Cleaned {deletedCount} temporary items.", $"🧹 Đã dọn {deletedCount} mục tạm."));
                     break;
 
                 case "sys_kill":
                     if (!TryNormalizeProcessName(metaData, out string processName))
                     {
-                        ShowActionBubble("Tên ứng dụng không hợp lệ.");
+                        ShowActionBubble(Ui("The application name is invalid.", "Tên ứng dụng không hợp lệ."));
                         break;
                     }
 
-                    if (ConfirmAction("Tắt ép ứng dụng?", $"Astra sẽ chạy taskkill cho {processName}."))
+                    if (ConfirmAction(Ui("Force-close the application?", "Tắt ép ứng dụng?"), Ui($"Astra will run taskkill for {processName}.", $"Astra sẽ chạy taskkill cho {processName}.")))
                     {
                         StartSystemProcess("taskkill", "/f", "/im", processName);
-                        ShowActionBubble($"Đã gửi lệnh tắt {processName}.");
+                        ShowActionBubble(Ui($"Sent the close command for {processName}.", $"Đã gửi lệnh tắt {processName}."));
                     }
                     break;
 
@@ -818,7 +825,7 @@ namespace AstraCosmeris_
                     NoteManager.AllNotes.Add(newNote);
                     NoteManager.SaveNotes();
                     new FloatingNoteWindow(newNote).Show();
-                    ShowActionBubble("📝 Đã dán bùa chú!");
+                    ShowActionBubble(Ui("📝 Floating note pinned!", "📝 Đã dán bùa chú!"));
                     break;
             }
         }
@@ -831,12 +838,12 @@ namespace AstraCosmeris_
                 EasingFunction = new CubicEase { EasingMode = EasingMode.EaseInOut }
             };
             parentPet.DragRotation.BeginAnimation(RotateTransform.AngleProperty, spin);
-            new SpeechBubble("Bankai. Productivity pressure: released.", parentPet, 3500).Show();
+            SpeechBubble.ShowAttached("Bankai. Productivity pressure: released.", parentPet, 3500);
         }
 
         private bool ConfirmAction(string title, string message)
         {
-            return AstraDialogWindow.Confirm(title, message, "Làm nhé", "Thôi");
+            return AstraDialogWindow.Confirm(title, message, Ui("Continue", "Làm nhé"), Ui("Cancel", "Thôi"));
         }
 
         private static void StartSystemProcess(string fileName, params string[] arguments)
@@ -861,7 +868,7 @@ namespace AstraCosmeris_
             }
             catch
             {
-                ShowActionBubble("Không mở được lệnh này.");
+                ShowActionBubble(Ui("Astra could not open that command.", "Không mở được lệnh này."));
             }
         }
 
@@ -874,7 +881,7 @@ namespace AstraCosmeris_
             if (!Uri.TryCreate(candidate, UriKind.Absolute, out Uri? uri) ||
                 (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps))
             {
-                ShowActionBubble("Đường dẫn không hợp lệ.");
+                ShowActionBubble(Ui("That address is invalid.", "Đường dẫn không hợp lệ."));
                 return;
             }
 
@@ -888,13 +895,13 @@ namespace AstraCosmeris_
                 string fullPath = Path.GetFullPath(path);
                 if (!File.Exists(fullPath) && !Directory.Exists(fullPath))
                 {
-                    ShowActionBubble("File không còn tồn tại.");
+                    ShowActionBubble(Ui("That file no longer exists.", "File không còn tồn tại."));
                     return;
                 }
 
                 if (!IsInsideSearchRoot(fullPath))
                 {
-                    ShowActionBubble("Astra chỉ mở file từ Desktop, Documents hoặc Downloads.");
+                    ShowActionBubble(Ui("Astra only opens files from Desktop, Documents, or Downloads.", "Astra chỉ mở file từ Desktop, Documents hoặc Downloads."));
                     return;
                 }
 
@@ -902,7 +909,7 @@ namespace AstraCosmeris_
             }
             catch
             {
-                ShowActionBubble("Không mở được file này.");
+                ShowActionBubble(Ui("Astra could not open that file.", "Không mở được file này."));
             }
         }
 
@@ -973,14 +980,14 @@ namespace AstraCosmeris_
 
         private async void ProcessAIChat(string userText)
         {
-            string lowerMsg = userText.ToLower();
-            if (lowerMsg.Contains("tên tớ là") || lowerMsg.Contains("my name is")) DataManager.AddFact("Tên", userText.Substring(lowerMsg.IndexOf("là") + 2).Trim());
-
             DataManager.AddChatMessage("user", userText, "bubble");
 
             parentPet.ChangeState(PetState.Thinking);
-            thinkingBubble = new SpeechBubble("💭 Hmm... để tớ nghĩ xíu~", parentPet, 99999);
-            thinkingBubble.Show();
+            thinkingBubble = SpeechBubble.ShowAttached(
+                Ui("💭 Hmm... let me think for a moment.", "💭 Hmm... để tớ nghĩ xíu~"),
+                parentPet,
+                99999,
+                SpeechBubbleKind.Thinking);
             this.Hide();
 
             string reply = await AstraBrain.ThinkAndReply();
@@ -989,16 +996,16 @@ namespace AstraCosmeris_
 
             DataManager.AddChatMessage("assistant", reply, "cloud");
 
-            thinkingBubble.CloseBubble(keepState: true);
+            thinkingBubble?.CloseBubble(keepState: true);
             parentPet.ChangeState(PetState.Happy);
-            new SpeechBubble(reply, parentPet, 10000).Show();
+            SpeechBubble.ShowAttached(reply, parentPet, 10000);
             this.Close();
         }
 
         private void ShowActionBubble(string text)
         {
             parentPet.ChangeState(PetState.Happy);
-            new SpeechBubble(text, parentPet, 3000).Show();
+            SpeechBubble.ShowAttached(text, parentPet, 3000);
         }
 
         protected override void OnClosed(EventArgs e)
